@@ -55,7 +55,7 @@ cargo build --release
 
 The standalone binary is at `target/release/deckc` (~2.3 MB).
 
-### 4-Command Agent Workflow
+### Agent Lifecycle Commands
 
 ```bash
 # 1. Give an AI agent the complete <800-token IR cheat sheet
@@ -73,6 +73,12 @@ The standalone binary is at `target/release/deckc` (~2.3 MB).
 
 # 5. Reverse-summarize ANY existing .pptx into compact text/JSON
 ./target/release/deckc inspect showcase.pptx --json
+
+# 6. Losslessly patch text in any existing .pptx (preserves masters, layouts & media)
+./target/release/deckc patch showcase.pptx --ops examples/patch_demo.yaml -o updated.pptx
+
+# 7. Git-style structured diff between two .pptx decks
+./target/release/deckc diff showcase.pptx updated.pptx
 ```
 
 ---
@@ -116,11 +122,12 @@ Run `deckc check examples/bad_deck.yaml --json` on a broken deck and `deckc` ret
 
 ---
 
-## Supported Primitives (v0.2)
+## Supported Primitives (v0.3)
 
 - **Layouts**: `hero`, `stack`, `row`, `col`, `grid` (powered by pure-Rust `taffy` Flexbox/Grid)
 - **Themes**: `obsidian-dark`, `swiss-light`, `editorial`
 - **Nodes**: `heading`, `text`, `bullets`, `stat`, `card`, `table`, `chart` (`bar` / `hbar` / `line`), `flow`, `image`
+- **Existing Deck Tooling**: `inspect` (reverse-summarize any `.pptx`), `patch` (lossless in-place text edits), `diff` (slide-by-slide structural diff)
 
 See [examples/v02_showcase.yaml](examples/v02_showcase.yaml) for a full 6-slide example.
 

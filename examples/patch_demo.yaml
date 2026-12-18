@@ -1,0 +1,6 @@
+replace:
+  - slide: 1
+    find: "deckc v0.2"
+    to: "deckc v0.3"
+  - find: "2.2MB"
+    to: "2.3MB"

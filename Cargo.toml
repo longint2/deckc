@@ -1,6 +1,6 @@
 [package]
 name = "deckc"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2021"
 description = "Agent-native headless PPT compiler with deterministic layout linting and native PPTX/preview output"
 

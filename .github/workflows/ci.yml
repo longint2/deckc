@@ -23,5 +23,7 @@ jobs:
         run: |
           ./target/release/deckc schema > /dev/null
           ./target/release/deckc check examples/demo.yaml
-          ./target/release/deckc build examples/demo.yaml -o /tmp/smoke.pptx
+          ./target/release/deckc build examples/v02_showcase.yaml -o /tmp/smoke.pptx
           ./target/release/deckc inspect /tmp/smoke.pptx --json > /dev/null
+          ./target/release/deckc patch /tmp/smoke.pptx --ops examples/patch_demo.yaml -o /tmp/smoke_patched.pptx
+          ./target/release/deckc diff /tmp/smoke.pptx /tmp/smoke_patched.pptx --json > /dev/null

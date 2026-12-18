@@ -350,12 +350,14 @@ impl From<RawNode> for Node {
     }
 }
 
-pub const SCHEMA_GUIDE: &str = r##"# deckc v0.2 IR Quick Reference (Agent-Native PPT Compiler)
+pub const SCHEMA_GUIDE: &str = r##"# deckc v0.3 IR Quick Reference (Agent-Native PPT Compiler)
 
 Commands:
   deckc check <file.yaml> --json              # Deterministic layout, overflow, contrast, chart & asset checks
   deckc build <file.yaml> -o out.pptx --preview grid.png  # Native editable PPTX + 1-image full grid
   deckc inspect <existing.pptx> [--json]      # Reverse-summarize any existing PPTX for agent editing
+  deckc patch <in.pptx> --ops patch.yaml -o out.pptx [--json]  # Losslessly edit text in any existing PPTX
+  deckc diff <a.pptx> <b.pptx> [--json]       # Git-style structured diff between two PPTX decks
 
 Top-level YAML:
   deck:

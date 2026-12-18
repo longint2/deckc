@@ -3,6 +3,7 @@ mod inspect;
 mod ir;
 mod layout;
 mod linter;
+mod patch;
 mod pptx;
 mod preview;
 
@@ -51,6 +52,23 @@ enum Commands {
     /// Reverse-summarize any existing .pptx file into a compact agent-friendly tree
     Inspect {
         input: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Losslessly patch text inside an existing .pptx while preserving masters, styles & media
+    Patch {
+        input: PathBuf,
+        #[arg(long)]
+        ops: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Compute a structured slide-by-slide diff between two .pptx files
+    Diff {
+        from: PathBuf,
+        to: PathBuf,
         #[arg(long)]
         json: bool,
     },
@@ -196,6 +214,92 @@ fn main() {
                 }
             }
         }
+        Commands::Patch {
+            input,
+            ops,
+            output,
+            json,
+        } => {
+            let ops_str = match fs::read_to_string(&ops) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("Error reading {}: {}", ops.display(), e);
+                    process::exit(2);
+                }
+            };
+            let patch_file: patch::PatchFile = match serde_yaml::from_str(&ops_str) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("Invalid patch YAML ({}): {}", ops.display(), e);
+                    process::exit(2);
+                }
+            };
+            let report = match patch::apply_patch(&input, &patch_file, &output) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    process::exit(1);
+                }
+            };
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            } else {
+                println!(
+                    "Patched {} -> {} ({} replacement(s) across {} slide(s), {} unmatched rule(s)) in {:.1}ms",
+                    report.input,
+                    report.output,
+                    report.total_replacements,
+                    report.slides_modified,
+                    report.unmatched_rules,
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+                for r in &report.rules {
+                    if r.replacements == 0 {
+                        println!(
+                            "  [WARN] rule #{} unmatched: {:?} -> {:?}",
+                            r.rule_index, r.find, r.to
+                        );
+                    }
+                }
+            }
+        }
+        Commands::Diff { from, to, json } => {
+            let report = match patch::diff_pptx(&from, &to) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    process::exit(1);
+                }
+            };
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            } else {
+                println!(
+                    "Diff {} ({} slides) -> {} ({} slides) in {:.1}ms",
+                    report.from,
+                    report.slide_count_from,
+                    report.to,
+                    report.slide_count_to,
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+                if report.changed_slides.is_empty() {
+                    println!("No slide differences detected.");
+                } else {
+                    for s in &report.changed_slides {
+                        println!(
+                            "\n[Slide {}] shapes {:+}, tables {:+}, images {:+}",
+                            s.index, s.shape_delta, s.table_delta, s.image_delta
+                        );
+                        for t in &s.removed_texts {
+                            println!("  - {}", t);
+                        }
+                        for t in &s.added_texts {
+                            println!("  + {}", t);
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -270,5 +374,38 @@ slides:
         assert!(high > 20.0);
         let low = linter::contrast_ratio("#222938", "#131C2E").unwrap();
         assert!(low < 2.0);
+    }
+
+    #[test]
+    fn patch_and_diff_roundtrip() {
+        let deck: ir::DeckFile = serde_yaml::from_str(ir::DEMO_YAML).expect("valid demo yaml");
+        let fonts = font::FontMetrics::load_system();
+        let laid_out = layout::layout_deck(&deck, &fonts);
+
+        let src = std::env::temp_dir().join("deckc_patch_src.pptx");
+        let dst = std::env::temp_dir().join("deckc_patch_dst.pptx");
+        pptx::write_pptx(&laid_out, &src).expect("write src");
+
+        let p = patch::PatchFile {
+            replace: vec![patch::ReplaceRule {
+                slide: Some(1),
+                find: "Stop Driving GUIs.".to_string(),
+                to: "Built Purely for Agents.".to_string(),
+            }],
+        };
+        let preport = patch::apply_patch(&src, &p, &dst).expect("apply patch");
+        assert_eq!(preport.total_replacements, 1);
+        assert_eq!(preport.slides_modified, 1);
+
+        let diff = patch::diff_pptx(&src, &dst).expect("diff pptx");
+        assert_eq!(diff.changed_slides.len(), 1);
+        assert_eq!(diff.changed_slides[0].index, 1);
+        assert!(diff.changed_slides[0]
+            .added_texts
+            .iter()
+            .any(|t| t.contains("Built Purely for Agents.")));
+
+        let _ = fs::remove_file(&src);
+        let _ = fs::remove_file(&dst);
     }
 }
