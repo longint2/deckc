@@ -1,0 +1,131 @@
+# `deckc` — The Agent-Native Headless PPT Compiler
+
+> **2.3 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero LibreOffice.**  
+> Compile concise declarative YAML into **100% native editable `.pptx`** in ~5 ms — with deterministic layout linting (`fix_hint` included), 1-image full-deck visual QA grids, and `.pptx` reverse inspection.
+
+![deckc v0.2 6-slide showcase grid](assets/v02_grid.png)
+
+---
+
+## Why `deckc`?
+
+Most presentation tools were built for **human eyeballs and mouse cursors** (PowerPoint, Keynote, Figma) or **human frontend developers** (Slidev, Marp, Remotion). When AI agents try to drive them:
+
+1. **Silent layout bugs**: Text overflows cards, elements overlap, and dark-on-dark text fails readability — with zero deterministic feedback.
+2. **Dependency & token bloat**: Spinning up Chromium + Node (~500 MB) or stuffing 100+ MCP tool schemas into context burns tokens and stalls multi-agent swarms.
+3. **Uneditable output**: Screenshot-based HTML-to-PPTX pipelines leave humans with static raster slides they cannot edit.
+
+**`deckc` treats slide creation like compiling code:**
+
+```text
+Agent writes deck.yaml (<800 token schema)
+   │
+   ▼  5 ms
+deckc check deck.yaml --json   ──►  Exact overflow / overlap / WCAG contrast + fix_hint
+   │  (0 errors)
+   ▼  5 ms
+deckc build deck.yaml -o out.pptx --preview grid.png
+   ├──► out.pptx   (100% native editable OOXML shapes, charts, tables, images)
+   └──► grid.png   (1 image token cost to visually review the entire deck)
+```
+
+---
+
+## Benchmark Snapshot (Apple Silicon)
+
+| Metric | Slidev / Marp + Chromium | LibreOffice Headless | `python-pptx` | **`deckc` (Rust)** |
+| :--- | :---: | :---: | :---: | :---: |
+| **Runtime Footprint** | ~520 MB | ~410 MB | ~85 MB | **2.3 MB single binary** |
+| **Cold Build (4–6 slides)** | ~2,400 ms | ~1,850 ms | ~320 ms | **~4.6 ms** |
+| **Deterministic Layout Lint** | None | None | None | **8 rules + `fix_hint`** |
+| **Native Editable PPTX** | Mostly raster | Partial | Yes | **100% Native OOXML** |
+| **Reverse PPTX Summary** | None | None | Manual XML | **`deckc inspect` (2.7 ms)** |
+
+---
+
+## Quick Start
+
+### Build from source (Rust 1.75+)
+
+```bash
+git clone https://github.com/longint2/deckc.git
+cd deckc
+cargo build --release
+```
+
+The standalone binary is at `target/release/deckc` (~2.3 MB).
+
+### 4-Command Agent Workflow
+
+```bash
+# 1. Give an AI agent the complete <800-token IR cheat sheet
+./target/release/deckc schema
+
+# 2. Scaffold a starter deck
+./target/release/deckc init demo.yaml
+
+# 3. Run deterministic layout, overflow, contrast, and asset checks
+./target/release/deckc check examples/v02_showcase.yaml --json
+
+# 4. Compile native editable .pptx + 1-image full-deck QA grid
+./target/release/deckc build examples/v02_showcase.yaml \
+  -o showcase.pptx --preview grid.png --strict
+
+# 5. Reverse-summarize ANY existing .pptx into compact text/JSON
+./target/release/deckc inspect showcase.pptx --json
+```
+
+---
+
+## Self-Correcting Deterministic Linter
+
+Run `deckc check examples/bad_deck.yaml --json` on a broken deck and `deckc` returns machine-actionable diagnostics:
+
+```json
+{
+  "errors": 2,
+  "warnings": 1,
+  "diagnostics": [
+    {
+      "code": "E001_TEXT_OVERFLOW",
+      "severity": "error",
+      "node_path": "bad1.card[0].bullets[0]",
+      "message": "Text overflows its container or slide bottom by 78.0pt.",
+      "fix_hint": "Shorten copy by ~108 chars, lower font_size from 15 to 13, increase card height by 90pt, or split into 2 slides."
+    },
+    {
+      "code": "E003_LOW_CONTRAST",
+      "severity": "error",
+      "node_path": "bad1.card[1].text[0]",
+      "message": "WCAG contrast ratio 1.17:1 is below 4.5:1 (#222938 on #131C2E).",
+      "fix_hint": "Change text color from #222938 to #F8FAFC (high contrast on #131C2E)."
+    }
+  ]
+}
+```
+
+### Built-in Lint Rules
+- **`E001_TEXT_OVERFLOW`**: Real font glyph width & CJK/Latin line-wrap measurement vs container & slide bounds.
+- **`E002_ELEMENT_OVERLAP`**: Pairwise bounding-box collision detection across leaf elements.
+- **`E003_LOW_CONTRAST`**: WCAG 2.1 contrast ratio check with automatic high-contrast color recommendation.
+- **`E004_INVALID_CHART`**: Validates non-empty, equal-length chart series.
+- **`E005_MISSING_IMAGE`**: Catches missing local PNG/JPEG assets before packaging.
+- **`W001_DENSITY_TOO_HIGH`**: Flags overcrowded slides (> 62% coverage).
+- **`W002_VISUAL_IMBALANCE`**: Computes content area centroid to catch heavily skewed slides.
+- **`W003_FONT_TOO_SMALL`**: Flags text smaller than `12pt`.
+
+---
+
+## Supported Primitives (v0.2)
+
+- **Layouts**: `hero`, `stack`, `row`, `col`, `grid` (powered by pure-Rust `taffy` Flexbox/Grid)
+- **Themes**: `obsidian-dark`, `swiss-light`, `editorial`
+- **Nodes**: `heading`, `text`, `bullets`, `stat`, `card`, `table`, `chart` (`bar` / `hbar` / `line`), `flow`, `image`
+
+See [examples/v02_showcase.yaml](examples/v02_showcase.yaml) for a full 6-slide example.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

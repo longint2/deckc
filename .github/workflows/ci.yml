@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run tests
+        run: cargo test --verbose
+      - name: Build release binary
+        run: cargo build --release
+      - name: Smoke test CLI
+        run: |
+          ./target/release/deckc schema > /dev/null
+          ./target/release/deckc check examples/demo.yaml
+          ./target/release/deckc build examples/demo.yaml -o /tmp/smoke.pptx
+          ./target/release/deckc inspect /tmp/smoke.pptx --json > /dev/null

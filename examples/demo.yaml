@@ -1,0 +1,83 @@
+deck:
+  title: "Agent-Native Software"
+  aspect: "16:9"
+  theme: "obsidian-dark"
+
+slides:
+  - id: s1
+    layout: hero
+    children:
+      - heading:
+          content: "Stop Driving GUIs.\nBuild Software for Agents."
+          align: center
+      - text:
+          content: "deckc — A <5MB pure-Rust headless PPT compiler with deterministic layout linting"
+          role: subtitle
+          align: center
+
+  - id: s2
+    title: "Why Legacy Tools Fail AI Agents"
+    subtitle: "Human GUIs and bloated wrappers waste tokens and break silently"
+    layout:
+      type: grid
+      cols: 2
+      gap: 24
+    children:
+      - card:
+          title: "Token & Dependency Bloat"
+          children:
+            - stat:
+                value: "90%+"
+                label: "Context wasted on screenshots, DOM trees, or 100+ MCP schemas"
+            - bullets:
+                - "Chromium + Node stacks exceed 500MB per worker"
+                - "Pixel clicking fails on tiny layout shifts"
+      - card:
+          title: "Zero Deterministic QA"
+          children:
+            - stat:
+                value: "0"
+                label: "Built-in overflow or contrast checks in legacy PPT scripts"
+            - bullets:
+                - "Silent text clipping and overlapping boxes"
+                - "Requires human eyeballs to inspect every slide"
+
+  - id: s3
+    title: "Architecture Comparison"
+    subtitle: "Comparing python-pptx, Slidev/Marp, and deckc for autonomous workflows"
+    layout: stack
+    children:
+      - table:
+          headers: ["Dimension", "python-pptx", "Slidev / Marp", "deckc (Rust)"]
+          rows:
+            - ["Runtime Size", "Python + libs", "Node + Chromium (~500MB)", "Single binary (<5MB)"]
+            - ["Layout Model", "Raw pixel coords", "Unconstrained HTML/CSS", "Orthogonal Flex/Grid IR"]
+            - ["Native PPTX", "Editable", "Mostly static raster", "100% Native OOXML"]
+            - ["Auto QA Loop", "None", "Manual browser preview", "6 Lint Rules + fix_hint"]
+
+  - id: s4
+    title: "Closed-Loop Agent Workflow"
+    subtitle: "Write -> Deterministic Check -> Self-Correct -> Native Build"
+    layout:
+      type: grid
+      cols: 3
+      gap: 18
+    children:
+      - card:
+          title: "1. Orthogonal IR"
+          children:
+            - text:
+                content: "8 strict layout primitives and built-in themes keep prompts under 800 tokens."
+                role: muted
+      - card:
+          title: "2. Self-Correcting Lint"
+          children:
+            - text:
+                content: "Real font metrics catch overflow, overlap, and WCAG contrast with exact fix hints."
+                role: muted
+      - card:
+          title: "3. Dual Output"
+          children:
+            - text:
+                content: "Emits editable .pptx plus a 1-image grid.png for cheap multimodal QA."
+                role: muted

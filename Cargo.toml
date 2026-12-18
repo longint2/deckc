@@ -1,0 +1,23 @@
+[package]
+name = "deckc"
+version = "0.1.0"
+edition = "2021"
+description = "Agent-native headless PPT compiler with deterministic layout linting and native PPTX/preview output"
+
+[dependencies]
+ab_glyph = "0.2"
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+resvg = "0.44"
+roxmltree = "0.20"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+taffy = "0.7"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

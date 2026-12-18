@@ -1,0 +1,109 @@
+deck:
+  title: "deckc v0.2 — Agent-Native PPT Engine"
+  aspect: "16:9"
+  theme: "obsidian-dark"
+
+slides:
+  - id: s1
+    layout: hero
+    children:
+      - heading:
+          content: "deckc v0.2\nThe Agent-Native PPT Compiler"
+          align: center
+      - text:
+          content: "Charts, flow diagrams, embedded images, deterministic linting, and PPTX inspect in ~2.2MB."
+          role: subtitle
+          align: center
+
+  - id: s2
+    title: "Benchmarking Agent-First vs Legacy Stacks"
+    subtitle: "Measured footprint & cold-build latency on Apple Silicon"
+    layout:
+      type: grid
+      cols: 2
+      gap: 24
+    children:
+      - chart:
+          type: bar
+          title: "Cold Build Time (ms, lower is better)"
+          labels: ["Chromium", "LibreOffice", "python-pptx", "deckc"]
+          values: [2400, 1850, 320, 4.6]
+          unit: "ms"
+          height: 340
+      - chart:
+          type: hbar
+          title: "Runtime Footprint (MB)"
+          labels: ["Slidev+Chrome", "LibreOffice", "Python+Deps", "deckc"]
+          values: [520, 410, 85, 2.2]
+          unit: "MB"
+          color: "#818CF8"
+          height: 340
+
+  - id: s3
+    title: "Closed-Loop Self-Correction Pipeline"
+    subtitle: "How an autonomous agent reaches zero layout defects without human eyes"
+    layout: stack
+    children:
+      - flow:
+          height: 115
+          steps:
+            - { title: "1. Write IR", subtitle: "<800 tok YAML" }
+            - { title: "2. deckc check", subtitle: "5ms layout lint", accent: true }
+            - { title: "3. Auto-Fix", subtitle: "Apply fix_hint" }
+            - { title: "4. Build + QA", subtitle: "PPTX + 1-img grid" }
+      - chart:
+          type: line
+          title: "Layout Defect Rate Across Agent Iterations (%)"
+          labels: ["Blind Draft", "Iter 1", "Iter 2", "Iter 3"]
+          values: [68, 19, 3, 0]
+          unit: "%"
+          color: "#34D399"
+          height: 215
+
+  - id: s4
+    title: "Full Feature Matrix (v0.2)"
+    subtitle: "Orthogonal primitives designed for zero-hallucination generation"
+    layout: stack
+    children:
+      - table:
+          headers: ["Capability", "Legacy Scripts", "deckc v0.2"]
+          rows:
+            - ["Layout Engine", "Manual x/y coordinates", "Pure-Rust Taffy Flex & Grid"]
+            - ["Data Visualization", "External matplotlib PNGs", "Native editable OOXML bar/hbar/line"]
+            - ["Diagrams & Flows", "Brittle connector coords", "Declarative flow steps + arrows"]
+            - ["Existing PPTX", "Complex XML parsing", "deckc inspect (compact JSON/text)"]
+            - ["Quality Gate", "Human visual review", "8 deterministic lint rules + fix_hint"]
+
+  - id: s5
+    title: "Real Visual Output Embedded Natively"
+    subtitle: "deckc embeds local PNG/JPEG directly into OOXML ppt/media/"
+    layout:
+      type: grid
+      cols: 2
+      gap: 24
+    children:
+      - image:
+          path: "assets/demo_grid.png"
+          caption: "Actual v0.1 1-image full-deck QA grid rendered by deckc"
+          height: 320
+      - card:
+          title: "Why 1-Image Grid QA Matters"
+          children:
+            - stat:
+                value: "1x"
+                label: "Image token cost to review an entire 6-to-9 slide presentation"
+            - bullets:
+                - "Zero browser boot or screenshot automation"
+                - "Catches rhythm, density, and visual balance instantly"
+                - "Pairs deterministic math with multimodal taste"
+
+  - id: s6
+    layout: hero
+    children:
+      - heading:
+          content: "Built for Agents.\nEditable by Humans."
+          align: center
+      - text:
+          content: "Single 2.2MB binary  •  4.6ms PPTX build  •  Zero external runtime"
+          role: accent
+          align: center

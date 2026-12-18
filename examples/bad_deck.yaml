@@ -1,0 +1,28 @@
+deck:
+  title: "Broken Deck QA Test"
+  aspect: "16:9"
+  theme: "obsidian-dark"
+
+slides:
+  - id: bad1
+    title: "Overflow & Contrast Stress Test"
+    layout:
+      type: grid
+      cols: 2
+      gap: 24
+    children:
+      - card:
+          title: "Tiny Fixed-Height Card"
+          height: 110
+          children:
+            - bullets:
+                - "First bullet that already takes up considerable vertical space inside this artificially constrained card."
+                - "Second bullet that definitely overflows past the 110pt fixed height boundary."
+                - "Third bullet completely clipped outside the card bottom."
+      - card:
+          title: "Bad Contrast & Tiny Font"
+          children:
+            - text:
+                content: "This dark gray text on dark slate background fails WCAG 2.1 contrast severely."
+                color: "#222938"
+                font_size: 9.5
