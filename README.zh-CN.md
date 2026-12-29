@@ -47,6 +47,13 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ## 快速开始
 
+### 使用 Homebrew 安装（macOS arm64 / Linux x86_64）
+
+```bash
+brew install longint2/tap/deckc
+deckc --version
+```
+
 ### 下载预编译二进制（无需安装 Rust）
 
 **macOS (Apple Silicon / arm64)：**
@@ -76,6 +83,14 @@ cargo build --release
 ```
 
 编译生成的独立可执行文件位于 `target/release/deckc`（约 2.3 MB）。
+
+### 安装为 Agent Skill
+
+让 Claude Code、Codex、Cursor 或 Antigravity 自动使用 `deckc` 校验并编译原生 `.pptx`：
+
+```bash
+npx skills add longint2/deckc
+```
 
 ### Agent 全生命周期命令
 

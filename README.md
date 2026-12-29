@@ -47,6 +47,13 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ## Quick Start
 
+### Install with Homebrew (macOS arm64 / Linux x86_64)
+
+```bash
+brew install longint2/tap/deckc
+deckc --version
+```
+
 ### Download Prebuilt Binary (No Rust Required)
 
 **macOS (Apple Silicon / arm64):**
@@ -76,6 +83,14 @@ cargo build --release
 ```
 
 The standalone binary is at `target/release/deckc` (~2.3 MB).
+
+### Install as an Agent Skill
+
+Let Claude Code, Codex, Cursor, or Antigravity compile and lint native `.pptx` decks automatically:
+
+```bash
+npx skills add longint2/deckc
+```
 
 ### Agent Lifecycle Commands
 
