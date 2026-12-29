@@ -1,5 +1,7 @@
 # `deckc` — The Agent-Native Headless PPT Compiler
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 > **2.3 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero LibreOffice.**  
 > Compile concise declarative YAML into **100% native editable `.pptx`** in ~5 ms — with deterministic layout linting (`fix_hint` included), 1-image full-deck visual QA grids, and `.pptx` reverse inspection.
 
@@ -45,6 +47,26 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ## Quick Start
 
+### Download Prebuilt Binary (No Rust Required)
+
+**macOS (Apple Silicon / arm64):**
+```bash
+curl -fsSL https://github.com/longint2/deckc/releases/latest/download/deckc-macos-arm64 -o deckc
+chmod +x deckc
+./deckc --version
+```
+
+**Linux (x86_64):**
+```bash
+curl -fsSL https://github.com/longint2/deckc/releases/latest/download/deckc-linux-x86_64 -o deckc
+chmod +x deckc
+./deckc --version
+```
+
+**Windows (x86_64):** Download [`deckc-windows-x86_64.exe`](https://github.com/longint2/deckc/releases/latest/download/deckc-windows-x86_64.exe) from the [latest release](https://github.com/longint2/deckc/releases/latest).
+
+> Tip: Move `deckc` into a directory on your `PATH` (for example `mv deckc /usr/local/bin/deckc`) to run `deckc` from anywhere.
+
 ### Build from source (Rust 1.75+)
 
 ```bash
@@ -58,27 +80,29 @@ The standalone binary is at `target/release/deckc` (~2.3 MB).
 ### Agent Lifecycle Commands
 
 ```bash
+# Assumes `deckc` is on your PATH (or replace with `./deckc` / `./target/release/deckc`)
+
 # 1. Give an AI agent the complete <800-token IR cheat sheet
-./target/release/deckc schema
+deckc schema
 
 # 2. Scaffold a starter deck
-./target/release/deckc init demo.yaml
+deckc init demo.yaml
 
 # 3. Run deterministic layout, overflow, contrast, and asset checks
-./target/release/deckc check examples/v02_showcase.yaml --json
+deckc check examples/v02_showcase.yaml --json
 
 # 4. Compile native editable .pptx + 1-image full-deck QA grid
-./target/release/deckc build examples/v02_showcase.yaml \
+deckc build examples/v02_showcase.yaml \
   -o showcase.pptx --preview grid.png --strict
 
 # 5. Reverse-summarize ANY existing .pptx into compact text/JSON
-./target/release/deckc inspect showcase.pptx --json
+deckc inspect showcase.pptx --json
 
 # 6. Losslessly patch text in any existing .pptx (preserves masters, layouts & media)
-./target/release/deckc patch showcase.pptx --ops examples/patch_demo.yaml -o updated.pptx
+deckc patch showcase.pptx --ops examples/patch_demo.yaml -o updated.pptx
 
 # 7. Git-style structured diff between two .pptx decks
-./target/release/deckc diff showcase.pptx updated.pptx
+deckc diff showcase.pptx updated.pptx
 ```
 
 ---
