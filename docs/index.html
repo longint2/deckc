@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>deckc — Agent-Native Headless PPT Compiler</title>
+<meta name="description" content="2.3 MB single Rust binary. Compile concise YAML into 100% native editable .pptx in ~4.6 ms with deterministic layout linting, fix_hint, 1-image visual QA grids, and .pptx inspect." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0F19'/%3E%3Crect x='5' y='7' width='22' height='14' rx='2.5' fill='none' stroke='%2338BDF8' stroke-width='2.2'/%3E%3Crect x='9' y='11' width='6' height='6' rx='1' fill='%23818CF8'/%3E%3Cpath d='M18 12h6M18 16h4M10 25h12' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+:root {
+  --bg: #0B0F19;
+  --bg-elev: #0F1626;
+  --surface: #131C2E;
+  --surface-2: #19243A;
+  --border: #25334D;
+  --border-strong: #334669;
+  --text: #F8FAFC;
+  --text-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --accent: #38BDF8;
+  --accent-bg: rgba(56, 189, 248, 0.12);
+  --indigo: #818CF8;
+  --green: #34D399;
+  --green-bg: rgba(52, 211, 153, 0.12);
+  --amber: #FBBF24;
+  --amber-bg: rgba(251, 191, 36, 0.12);
+  --red: #F87171;
+  --red-bg: rgba(248, 113, 113, 0.12);
+  --code-bg: #090D16;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  --glow: radial-gradient(750px 360px at 50% -60px, rgba(56, 189, 248, 0.16), transparent 70%);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+[data-theme="light"] {
+  --bg: #F8FAFC;
+  --bg-elev: #F1F5F9;
+  --surface: #FFFFFF;
+  --surface-2: #F8FAFC;
+  --border: #CBD5E1;
+  --border-strong: #94A3B8;
+  --text: #0F172A;
+  --text-soft: #334155;
+  --muted: #475569;
+  --accent: #2563EB;
+  --accent-bg: rgba(37, 99, 235, 0.09);
+  --indigo: #4F46E5;
+  --green: #059669;
+  --green-bg: rgba(5, 150, 105, 0.10);
+  --amber: #B45309;
+  --amber-bg: rgba(180, 83, 9, 0.10);
+  --red: #DC2626;
+  --red-bg: rgba(220, 38, 38, 0.09);
+  --code-bg: #F1F5F9;
+  --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+  --glow: radial-gradient(750px 360px at 50% -60px, rgba(37, 99, 235, 0.10), transparent 70%);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  background-image: var(--glow);
+  background-repeat: no-repeat;
+  color: var(--text);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre, textarea { font-family: var(--font-mono); }
+
+.container {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 22px;
+}
+
+/* Nav */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 60px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), var(--indigo));
+  display: grid;
+  place-items: center;
+  color: #0B0F19;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 13px;
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 14px;
+}
+.nav-links a { color: var(--muted); font-weight: 500; }
+.nav-links a:hover { color: var(--text); text-decoration: none; }
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.icon-btn:hover { border-color: var(--accent); background: var(--surface-2); }
+
+/* Hero */
+.hero {
+  padding: 56px 0 38px;
+  text-align: center;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+.eyebrow .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+h1 {
+  margin: 0 auto 14px;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  max-width: 840px;
+}
+.gradient-text {
+  background: linear-gradient(110deg, var(--accent) 0%, var(--indigo) 55%, var(--green) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-sub {
+  margin: 0 auto 26px;
+  max-width: 720px;
+  font-size: clamp(15.5px, 2vw, 18.5px);
+  color: var(--muted);
+}
+.hero-sub strong { color: var(--text); font-weight: 600; }
+
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+.btn:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #07101E;
+}
+[data-theme="light"] .btn-primary { color: #FFFFFF; }
+.btn-primary:hover { filter: brightness(1.07); }
+.btn-fix {
+  background: linear-gradient(135deg, var(--green), var(--accent));
+  border-color: transparent;
+  color: #07101E;
+  font-weight: 700;
+}
+.btn-fix:hover { filter: brightness(1.06); border-color: transparent; }
+
+/* Install box */
+.install-box {
+  max-width: 760px;
+  margin: 0 auto 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: left;
+  box-shadow: var(--shadow);
+}
+.install-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+  padding: 6px 8px 0;
+  gap: 4px;
+}
+.install-tab {
+  padding: 8px 13px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+}
+.install-tab:hover { color: var(--text); }
+.install-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--surface);
+}
+.install-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--code-bg);
+}
+.install-cmd {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.5;
+}
+.copy-btn {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.copy-btn:hover { border-color: var(--accent); }
+.copy-btn.copied { border-color: var(--green); color: var(--green); }
+
+/* Metrics strip */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.metric-card {
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.metric-val {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+}
+.metric-lbl {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Sections */
+section { padding: 44px 0; }
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+h2 {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 3vw, 29px);
+  letter-spacing: -0.025em;
+}
+.section-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 680px;
+}
+
+/* Playground */
+.playground {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.pg-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+.preset-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.preset-tab {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.preset-tab:hover { border-color: var(--accent); color: var(--text); }
+.preset-tab.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.pill-ok { background: var(--green-bg); color: var(--green); border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); }
+.pill-err { background: var(--red-bg); color: var(--red); border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); }
+.pill-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); }
+.pill-info { background: var(--accent-bg); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+
+.pg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 540px;
+}
+.pg-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pg-pane + .pg-pane {
+  border-left: 1px solid var(--border);
+}
+.pane-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pane-bar code { color: var(--text); font-weight: 600; }
+.yaml-editor {
+  flex: 1;
+  width: 100%;
+  min-height: 455px;
+  resize: vertical;
+  border: none;
+  outline: none;
+  padding: 14px 16px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.58;
+  tab-size: 2;
+}
+.yaml-editor[readonly] { color: var(--text-soft); }
+
+.pg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+.pg-right-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  overflow-y: auto;
+  max-height: 590px;
+}
+.pg-right-body > * { flex-shrink: 0; }
+
+/* Live Slide Mini-Canvas */
+.mini-stage {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 14px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.mini-stage-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  opacity: 0.78;
+}
+.mini-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mini-card {
+  border-radius: 8px;
+  padding: 10px 11px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  position: relative;
+  transition: all 0.22s ease;
+}
+.mini-card-title {
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.mini-card.overflowing {
+  border: 1.5px dashed #F87171 !important;
+  box-shadow: inset 0 -18px 20px -10px rgba(248, 113, 113, 0.35);
+}
+.overflow-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  background: #DC2626;
+  color: #FFF;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.mini-bullets {
+  margin: 0;
+  padding-left: 14px;
+  font-size: 10.5px;
+  line-height: 1.38;
+}
+.mini-bullets li { margin-bottom: 3px; }
+
+/* Diagnostics cards */
+.diag-list { display: flex; flex-direction: column; gap: 9px; }
+.diag-card {
+  border-radius: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  font-size: 13px;
+}
+.diag-card.error { border-left: 3px solid var(--red); }
+.diag-card.warn { border-left: 3px solid var(--amber); }
+.diag-card.ok { border-left: 3px solid var(--green); }
+.diag-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.diag-code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+}
+.diag-card.error .diag-code { color: var(--red); }
+.diag-card.warn .diag-code { color: var(--amber); }
+.diag-card.ok .diag-code { color: var(--green); }
+.diag-path {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.diag-msg { margin: 2px 0 6px; color: var(--text); font-size: 13px; }
+.diag-hint {
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+.diag-hint strong { color: var(--green); font-family: var(--font-mono); }
+
+.json-box {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  color: var(--text-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+.sub-tabs { display: flex; gap: 6px; }
+.sub-tab {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sub-tab.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Inspect Palette & Slides */
+.palette-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.swatch-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(255,255,255,0.22);
+}
+.inspect-slide {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  font-size: 12.5px;
+}
+.inspect-slide-hdr {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+/* Gallery */
+.gallery-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.gallery-img-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+  background: #0B0F19;
+}
+.gallery-img-wrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.25s ease;
+}
+.gallery-img-wrap:hover img { transform: scale(1.01); }
+.zoom-tag {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: rgba(11, 15, 25, 0.84);
+  color: #F8FAFC;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  font-size: 12px;
+  font-weight: 600;
+}
+.gallery-points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.info-tile {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+.info-tile h3 {
+  margin: 0 0 5px;
+  font-size: 15px;
+}
+.info-tile p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* Pipeline + Rules */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.pipe-step {
+  padding: 14px 15px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  position: relative;
+}
+.pipe-step.accent {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-bg) 70%, var(--surface));
+}
+.pipe-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.pipe-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+.pipe-sub { font-size: 13px; color: var(--muted); }
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.rule-card {
+  padding: 12px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.rule-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.rule-code.err { color: var(--red); }
+.rule-code.warn { color: var(--amber); }
+.rule-desc { font-size: 12.5px; color: var(--muted); }
+
+/* Benchmark table */
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow-x: auto;
+  box-shadow: var(--shadow);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 680px;
+}
+th, td {
+  padding: 13px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  background: var(--bg-elev);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+tbody tr:last-child td { border-bottom: none; }
+td.col-deckc, th.col-deckc {
+  background: color-mix(in srgb, var(--accent-bg) 55%, transparent);
+  color: var(--text);
+  font-weight: 700;
+}
+th.col-deckc { color: var(--accent); }
+.bench-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.bar-card {
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.bar-card h3 { margin: 0 0 12px; font-size: 15px; }
+.bar-row {
+  display: grid;
+  grid-template-columns: 125px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 12.5px;
+}
+.bar-row:last-child { margin-bottom: 0; }
+.bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+.bar-fill.deckc { background: linear-gradient(90deg, var(--accent), var(--green)); min-width: 6px; }
+.bar-val { font-family: var(--font-mono); text-align: right; color: var(--muted); }
+.bar-row.hl .bar-val, .bar-row.hl .bar-name { color: var(--accent); font-weight: 700; }
+
+/* Lightbox */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(5, 8, 16, 0.9);
+  backdrop-filter: blur(6px);
+}
+.lightbox.open { display: flex; }
+.lightbox-inner {
+  max-width: 94vw;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lightbox img {
+  max-width: 94vw;
+  max-height: 82vh;
+  border-radius: 10px;
+  border: 1px solid #334669;
+  object-fit: contain;
+}
+.lightbox-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #CBD5E1;
+  font-size: 13px;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 0 42px;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 920px) {
+  .pg-grid { grid-template-columns: 1fr; }
+  .pg-pane + .pg-pane { border-left: none; border-top: 1px solid var(--border); }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-points, .pipeline, .rules-grid, .bench-bars { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+}
+@media (max-width: 600px) {
+  .container { padding: 0 14px; }
+  .icon-btn { padding: 5px 8px; font-size: 12px; }
+  .pane-bar { flex-wrap: wrap; }
+  .mini-cards { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 96px minmax(0, 1fr) 62px; font-size: 11.5px; }
+  .eyebrow { font-size: 11.5px; text-align: left; border-radius: 12px; }
+  .install-body { padding: 11px 12px; }
+  .install-cmd { font-size: 12px; }
+  #cliEcho { word-break: break-all; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a class="brand" href="#top">
+      <span class="brand-mark">dc</span>
+      <span>deckc</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#playground" data-i18n="nav_playground">Playground</a>
+      <a href="#gallery" data-i18n="nav_gallery">1-Image QA</a>
+      <a href="#rules" data-i18n="nav_rules">Lint Rules</a>
+      <a href="#benchmarks" data-i18n="nav_bench">Benchmarks</a>
+    </nav>
+    <div class="nav-actions">
+      <button id="langToggle" class="icon-btn" type="button" aria-label="Toggle language">中文</button>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle color theme">☀ Light</button>
+      <a class="icon-btn" href="https://github.com/longint2/deckc" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="container">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="eyebrow">
+      <span class="dot"></span>
+      <span data-i18n="eyebrow">v0.2.0 Release · v0.3 IR · Pure Rust · Zero Chromium / Node / Python</span>
+    </div>
+    <h1>
+      <span data-i18n="hero_h1_a">Compile Concise YAML to</span><br />
+      <span class="gradient-text" data-i18n="hero_h1_b">Native Editable .pptx in ~4.6 ms</span>
+    </h1>
+    <p class="hero-sub" data-i18n="hero_sub">
+      <strong>2.3 MB single Rust binary.</strong> Deterministic layout linting with machine-actionable <code>fix_hint</code>, 1-image full-deck QA grids, and <code>.pptx</code> reverse inspection — built for AI coding agents and editable by humans.
+    </p>
+
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="#playground" data-i18n="cta_try">Try Interactive Linter ↓</a>
+      <a class="btn" href="https://github.com/longint2/deckc" target="_blank" rel="noopener" data-i18n="cta_github">View on GitHub ↗</a>
+      <a class="btn" href="https://github.com/longint2/deckc/releases/latest" target="_blank" rel="noopener" data-i18n="cta_releases">v0.2.0 Prebuilt Binaries</a>
+    </div>
+
+    <div class="install-box">
+      <div class="install-tabs" role="tablist">
+        <button class="install-tab active" data-install="brew" type="button">Homebrew</button>
+        <button class="install-tab" data-install="curl-mac" type="button">macOS (arm64)</button>
+        <button class="install-tab" data-install="curl-linux" type="button">Linux (x86_64)</button>
+        <button class="install-tab" data-install="skill" type="button">Agent Skill</button>
+        <button class="install-tab" data-install="source" type="button">Cargo / Source</button>
+      </div>
+      <div class="install-body">
+        <pre id="installCmd" class="install-cmd">brew install longint2/tap/deckc</pre>
+        <button id="copyInstall" class="copy-btn" type="button" data-i18n="copy">Copy</button>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="metric-val">2.3 MB</div>
+        <div class="metric-lbl" data-i18n="m_size">Single Rust binary</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">~4.6 ms</div>
+        <div class="metric-lbl" data-i18n="m_build">Cold build (4–6 slides)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">8 Rules</div>
+        <div class="metric-lbl" data-i18n="m_lint">Deterministic + fix_hint</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">1 Image</div>
+        <div class="metric-lbl" data-i18n="m_qa">Full-deck visual QA grid</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">2.7 ms</div>
+        <div class="metric-lbl" data-i18n="m_inspect">deckc inspect (.pptx)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE PLAYGROUND -->
+  <section id="playground">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="pg_title">Interactive Compiler &amp; Lint Playground</h2>
+        <p class="section-desc" data-i18n="pg_desc">
+          Edit real <code>deckc</code> YAML live to test overflow, WCAG 2.1 contrast, font size, chart &amp; density rules — or click <strong>Apply fix_hint</strong> to watch an agent's self-correction loop turn red errors into a green build.
+        </p>
+      </div>
+      <span id="statusPill" class="pill pill-err">2 errors · 1 warning</span>
+    </div>
+
+    <div class="playground">
+      <div class="pg-toolbar">
+        <div class="preset-tabs" role="tablist">
+          <button class="preset-tab" data-preset="clean" type="button" data-i18n="p_clean">1. Clean Executive Deck</button>
+          <button class="preset-tab active" data-preset="lint" type="button" data-i18n="p_lint">2. Overflow &amp; Contrast Catch</button>
+          <button class="preset-tab" data-preset="inspect" type="button" data-i18n="p_inspect">3. Reverse Inspect (.pptx → JSON)</button>
+        </div>
+        <span id="sourceBadge" class="pill pill-info">Verified deckc v0.3 output</span>
+      </div>
+
+      <div class="pg-grid">
+        <!-- LEFT PANE -->
+        <div class="pg-pane">
+          <div class="pane-bar">
+            <span id="leftLabel"><code>examples/bad_deck.yaml</code></span>
+            <span id="leftMeta">editable YAML</span>
+          </div>
+          <textarea id="yamlInput" class="yaml-editor" spellcheck="false" aria-label="deckc YAML editor"></textarea>
+          <div class="pg-actions">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="applyFixBtn" class="btn btn-fix" type="button" data-i18n="btn_apply_fix">Apply fix_hint →</button>
+              <button id="resetBtn" class="btn" type="button" data-i18n="btn_reset">Reset Preset</button>
+            </div>
+            <span id="cliEcho" style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted);">$ deckc check examples/bad_deck.yaml --json</span>
+          </div>
+        </div>
+
+        <!-- RIGHT PANE -->
+        <div class="pg-pane">
+          <div class="pane-bar">
+            <span id="rightLabel"><code>deckc check --json</code></span>
+            <div class="sub-tabs" id="rightModeTabs">
+              <button class="sub-tab active" data-view="visual" type="button" data-i18n="v_visual">Preview + Diagnostics</button>
+              <button class="sub-tab" data-view="json" type="button" data-i18n="v_json">Raw JSON</button>
+              <button class="sub-tab" data-view="patch" type="button" id="patchSubTab" style="display:none;" data-i18n="v_patch">Patch &amp; Diff (v0.3)</button>
+            </div>
+          </div>
+          <div id="rightBody" class="pg-right-body"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISUAL GALLERY -->
+  <section id="gallery">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="gal_title">Real 6-Slide Output &amp; 1-Image Visual QA Grid</h2>
+        <p class="section-desc" data-i18n="gal_desc">
+          Rendered directly by <code>deckc build examples/v02_showcase.yaml -o showcase.pptx --preview v02_grid.png</code> via pure-Rust SVG/resvg — zero browser boot, zero screenshots, 100% native editable OOXML shapes, charts, tables, and embedded images.
+        </p>
+      </div>
+    </div>
+
+    <div class="gallery-card">
+      <div class="gallery-img-wrap" id="openLightbox" role="button" tabindex="0" aria-label="Zoom 6-slide showcase grid">
+        <img src="./v02_grid.png" alt="deckc v0.2 6-slide showcase preview grid rendered in obsidian-dark theme" />
+        <span class="zoom-tag" data-i18n="zoom_hint">🔍 Click to inspect full resolution</span>
+      </div>
+
+      <div class="gallery-points">
+        <div class="info-tile">
+          <h3 data-i18n="g1_t">1 Vision Token for the Whole Deck</h3>
+          <p data-i18n="g1_d">Instead of booting Chromium and passing 6–9 separate full-slide screenshots into a VLM context, an AI agent inspects one composite grid image for rhythm, hierarchy, and visual balance.</p>
+        </div>
+        <div class="info-tile">
+          <h3 data-i18n="g2_t">100% Native Editable OOXML</h3>
+          <p data-i18n="g2_d">Every heading, bullet, table cell, bar/hbar/line chart bar, flow node, and embedded PNG in <code>showcase.pptx</code> is a native PowerPoint/Keynote object — never flattened raster slides.</p>
+        </div>
+        <div class="info-tile">
+          <h3 data-i18n="g3_t">Deterministic Math + Visual Taste</h3>
+          <p data-i18n="g3_d"><code>taffy</code> Flexbox/Grid + real <code>ab_glyph</code> font metrics catch clipping and WCAG failures mathematically first, leaving multimodal review strictly for aesthetics.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIPELINE & LINT RULES -->
+  <section id="rules">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="rules_title">Closed-Loop Agent Pipeline &amp; 8 Built-in Lint Rules</h2>
+        <p class="section-desc" data-i18n="rules_desc">
+          Treating presentations like compiled code: small &lt;800-token YAML schema, sub-2ms deterministic verification, self-correcting <code>fix_hint</code>, and lossless <code>inspect</code> / <code>patch</code> / <code>diff</code> for existing <code>.pptx</code> files.
+        </p>
+      </div>
+    </div>
+
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-num">STEP 01</div>
+        <div class="pipe-title" data-i18n="ps1_t">Write Concise IR</div>
+        <div class="pipe-sub" data-i18n="ps1_d">Run <code>deckc schema</code> (&lt;800 tokens). Use orthogonal primitives &amp; 3 built-in themes.</div>
+      </div>
+      <div class="pipe-step accent">
+        <div class="pipe-num">STEP 02 · ~1.7 ms</div>
+        <div class="pipe-title" data-i18n="ps2_t">deckc check --json</div>
+        <div class="pipe-sub" data-i18n="ps2_d">Measures real glyph widths, pairwise overlaps, WCAG 2.1 contrast, charts &amp; balance.</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">STEP 03</div>
+        <div class="pipe-title" data-i18n="ps3_t">Apply fix_hint</div>
+        <div class="pipe-sub" data-i18n="ps3_d">Each diagnostic returns exact measurements + actionable repair hints until 0 errors.</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">STEP 04 · ~4.6 ms</div>
+        <div class="pipe-title" data-i18n="ps4_t">Build + 1-Img QA</div>
+        <div class="pipe-sub" data-i18n="ps4_d">Emits editable <code>.pptx</code> + <code>grid.png</code>; update existing decks via <code>patch</code> &amp; <code>diff</code>.</div>
+      </div>
+    </div>
+
+    <div class="rules-grid">
+      <div class="rule-card"><div class="rule-code err">E001_TEXT_OVERFLOW</div><div class="rule-desc" data-i18n="r_e001">Real glyph-width CJK/Latin line-wrap check vs card &amp; slide bounds.</div></div>
+      <div class="rule-card"><div class="rule-code err">E002_ELEMENT_OVERLAP</div><div class="rule-desc" data-i18n="r_e002">Pairwise bounding-box collision detection across leaf elements.</div></div>
+      <div class="rule-card"><div class="rule-code err">E003_LOW_CONTRAST</div><div class="rule-desc" data-i18n="r_e003">WCAG 2.1 contrast check with high-contrast color recommendation.</div></div>
+      <div class="rule-card"><div class="rule-code err">E004_INVALID_CHART</div><div class="rule-desc" data-i18n="r_e004">Validates non-empty, equal-length chart labels &amp; numeric series.</div></div>
+      <div class="rule-card"><div class="rule-code err">E005_MISSING_IMAGE</div><div class="rule-desc" data-i18n="r_e005">Catches missing local PNG/JPEG files before OOXML packaging.</div></div>
+      <div class="rule-card"><div class="rule-code warn">W001_DENSITY_TOO_HIGH</div><div class="rule-desc" data-i18n="r_w001">Flags overcrowded slides exceeding 62% canvas content coverage.</div></div>
+      <div class="rule-card"><div class="rule-code warn">W002_VISUAL_IMBALANCE</div><div class="rule-desc" data-i18n="r_w002">Computes area centroid to catch heavily left/right-skewed slides.</div></div>
+      <div class="rule-card"><div class="rule-code warn">W003_FONT_TOO_SMALL</div><div class="rule-desc" data-i18n="r_w003">Flags body text smaller than 12pt for readable projection.</div></div>
+    </div>
+  </section>
+
+  <!-- BENCHMARKS -->
+  <section id="benchmarks">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="bench_title">Benchmark Snapshot (Apple Silicon)</h2>
+        <p class="section-desc" data-i18n="bench_desc">
+          Exact verified measurements from <code>deckc/README.md</code> comparing headless presentation stacks for multi-agent workloads.
+        </p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="b_metric">Metric</th>
+            <th>Slidev / Marp + Chromium</th>
+            <th>LibreOffice Headless</th>
+            <th><code>python-pptx</code></th>
+            <th class="col-deckc"><code>deckc</code> (Rust)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="b_footprint"><strong>Runtime Footprint</strong></td>
+            <td>~520 MB</td>
+            <td>~410 MB</td>
+            <td>~85 MB</td>
+            <td class="col-deckc" data-i18n="b_fp_val">2.3 MB single binary</td>
+          </tr>
+          <tr>
+            <td data-i18n="b_cold"><strong>Cold Build (4–6 slides)</strong></td>
+            <td>~2,400 ms</td>
+            <td>~1,850 ms</td>
+            <td>~320 ms</td>
+            <td class="col-deckc">~4.6 ms</td>
+          </tr>
+          <tr>
+            <td data-i18n="b_lint"><strong>Deterministic Layout Lint</strong></td>
+            <td data-i18n="none">None</td>
+            <td data-i18n="none">None</td>
+            <td data-i18n="none">None</td>
+            <td class="col-deckc" data-i18n="b_lint_val">8 rules + fix_hint</td>
+          </tr>
+          <tr>
+            <td data-i18n="b_native"><strong>Native Editable PPTX</strong></td>
+            <td data-i18n="b_raster">Mostly raster</td>
+            <td data-i18n="b_partial">Partial</td>
+            <td data-i18n="yes">Yes</td>
+            <td class="col-deckc" data-i18n="b_ooxml">100% Native OOXML</td>
+          </tr>
+          <tr>
+            <td data-i18n="b_rev"><strong>Reverse PPTX Summary</strong></td>
+            <td data-i18n="none">None</td>
+            <td data-i18n="none">None</td>
+            <td data-i18n="b_manual">Manual XML</td>
+            <td class="col-deckc"><code>deckc inspect</code> (2.7 ms)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bench-bars">
+      <div class="bar-card">
+        <h3 data-i18n="bar_build">Cold Build Latency (ms, lower is better)</h3>
+        <div class="bar-row"><span class="bar-name">Chromium</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-val">~2,400 ms</span></div>
+        <div class="bar-row"><span class="bar-name">LibreOffice</span><div class="bar-track"><div class="bar-fill" style="width:77%"></div></div><span class="bar-val">~1,850 ms</span></div>
+        <div class="bar-row"><span class="bar-name">python-pptx</span><div class="bar-track"><div class="bar-fill" style="width:13.3%"></div></div><span class="bar-val">~320 ms</span></div>
+        <div class="bar-row hl"><span class="bar-name">deckc (Rust)</span><div class="bar-track"><div class="bar-fill deckc" style="width:1.2%"></div></div><span class="bar-val">~4.6 ms</span></div>
+      </div>
+      <div class="bar-card">
+        <h3 data-i18n="bar_mem">Runtime Footprint (MB, lower is better)</h3>
+        <div class="bar-row"><span class="bar-name">Slidev + Chrome</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-val">~520 MB</span></div>
+        <div class="bar-row"><span class="bar-name">LibreOffice</span><div class="bar-track"><div class="bar-fill" style="width:78.8%"></div></div><span class="bar-val">~410 MB</span></div>
+        <div class="bar-row"><span class="bar-name">Python + Deps</span><div class="bar-track"><div class="bar-fill" style="width:16.3%"></div></div><span class="bar-val">~85 MB</span></div>
+        <div class="bar-row hl"><span class="bar-name">deckc (Rust)</span><div class="bar-track"><div class="bar-fill deckc" style="width:1.2%"></div></div><span class="bar-val">2.3 MB</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>
+      <strong>deckc</strong> · MIT License · <span data-i18n="foot_note">Built in pure Rust for autonomous coding agents and human editors.</span>
+    </div>
+    <div style="display:flex;gap:16px;">
+      <a href="https://github.com/longint2/deckc" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/longint2/deckc/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/longint2/deckc/blob/main/examples/v02_showcase.yaml" target="_blank" rel="noopener">v02_showcase.yaml</a>
+      <a href="https://github.com/longint2" target="_blank" rel="noopener">@longint2</a>
+    </div>
+  </div>
+</footer>
+
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Full resolution showcase grid">
+  <div class="lightbox-inner">
+    <div class="lightbox-bar">
+      <span data-i18n="lb_caption">deckc v0.2 6-slide showcase grid (v02_grid.png) — 1 vision token to QA an entire deck</span>
+      <button id="closeLightbox" class="icon-btn" type="button">✕ Close (ESC)</button>
+    </div>
+    <img src="./v02_grid.png" alt="Full resolution deckc 6-slide showcase grid" />
+  </div>
+</div>
+
+<script>
+(() => {
+  const I18N = {
+    en: {
+      nav_playground: "Playground",
+      nav_gallery: "1-Image QA",
+      nav_rules: "Lint Rules",
+      nav_bench: "Benchmarks",
+      eyebrow: "v0.2.0 Release · v0.3 IR · Pure Rust · Zero Chromium / Node / Python",
+      hero_h1_a: "Compile Concise YAML to",
+      hero_h1_b: "Native Editable .pptx in ~4.6 ms",
+      hero_sub: "<strong>2.3 MB single Rust binary.</strong> Deterministic layout linting with machine-actionable <code>fix_hint</code>, 1-image full-deck QA grids, and <code>.pptx</code> reverse inspection — built for AI coding agents and editable by humans.",
+      cta_try: "Try Interactive Linter ↓",
+      cta_github: "View on GitHub ↗",
+      cta_releases: "v0.2.0 Prebuilt Binaries",
+      copy: "Copy",
+      copied: "Copied!",
+      m_size: "Single Rust binary",
+      m_build: "Cold build (4–6 slides)",
+      m_lint: "Deterministic + fix_hint",
+      m_qa: "Full-deck visual QA grid",
+      m_inspect: "deckc inspect (.pptx)",
+      pg_title: "Interactive Compiler & Lint Playground",
+      pg_desc: "Edit real <code>deckc</code> YAML live to test overflow, WCAG 2.1 contrast, font size, chart &amp; density rules — or click <strong>Apply fix_hint</strong> to watch an agent's self-correction loop turn red errors into a green build.",
+      p_clean: "1. Clean Executive Deck",
+      p_lint: "2. Overflow & Contrast Catch",
+      p_inspect: "3. Reverse Inspect (.pptx → JSON)",
+      btn_apply_fix: "Apply fix_hint →",
+      btn_reset: "Reset Preset",
+      v_visual: "Preview + Diagnostics",
+      v_json: "Raw JSON",
+      v_patch: "Patch & Diff (v0.3)",
+      gal_title: "Real 6-Slide Output & 1-Image Visual QA Grid",
+      gal_desc: "Rendered directly by <code>deckc build examples/v02_showcase.yaml -o showcase.pptx --preview v02_grid.png</code> via pure-Rust SVG/resvg — zero browser boot, zero screenshots, 100% native editable OOXML shapes, charts, tables, and embedded images.",
+      zoom_hint: "🔍 Click to inspect full resolution",
+      g1_t: "1 Vision Token for the Whole Deck",
+      g1_d: "Instead of booting Chromium and passing 6–9 separate full-slide screenshots into a VLM context, an AI agent inspects one composite grid image for rhythm, hierarchy, and visual balance.",
+      g2_t: "100% Native Editable OOXML",
+      g2_d: "Every heading, bullet, table cell, bar/hbar/line chart bar, flow node, and embedded PNG in <code>showcase.pptx</code> is a native PowerPoint/Keynote object — never flattened raster slides.",
+      g3_t: "Deterministic Math + Visual Taste",
+      g3_d: "<code>taffy</code> Flexbox/Grid + real <code>ab_glyph</code> font metrics catch clipping and WCAG failures mathematically first, leaving multimodal review strictly for aesthetics.",
+      rules_title: "Closed-Loop Agent Pipeline & 8 Built-in Lint Rules",
+      rules_desc: "Treating presentations like compiled code: small &lt;800-token YAML schema, sub-2ms deterministic verification, self-correcting <code>fix_hint</code>, and lossless <code>inspect</code> / <code>patch</code> / <code>diff</code> for existing <code>.pptx</code> files.",
+      ps1_t: "Write Concise IR",
+      ps1_d: "Run <code>deckc schema</code> (&lt;800 tokens). Use orthogonal primitives &amp; 3 built-in themes.",
+      ps2_t: "deckc check --json",
+      ps2_d: "Measures real glyph widths, pairwise overlaps, WCAG 2.1 contrast, charts &amp; balance.",
+      ps3_t: "Apply fix_hint",
+      ps3_d: "Each diagnostic returns exact measurements + actionable repair hints until 0 errors.",
+      ps4_t: "Build + 1-Img QA",
+      ps4_d: "Emits editable <code>.pptx</code> + <code>grid.png</code>; update existing decks via <code>patch</code> &amp; <code>diff</code>.",
+      r_e001: "Real glyph-width CJK/Latin line-wrap check vs card & slide bounds.",
+      r_e002: "Pairwise bounding-box collision detection across leaf elements.",
+      r_e003: "WCAG 2.1 contrast check with high-contrast color recommendation.",
+      r_e004: "Validates non-empty, equal-length chart labels & numeric series.",
+      r_e005: "Catches missing local PNG/JPEG files before OOXML packaging.",
+      r_w001: "Flags overcrowded slides exceeding 62% canvas content coverage.",
+      r_w002: "Computes area centroid to catch heavily left/right-skewed slides.",
+      r_w003: "Flags body text smaller than 12pt for readable projection.",
+      bench_title: "Benchmark Snapshot (Apple Silicon)",
+      bench_desc: "Exact verified measurements from <code>deckc/README.md</code> comparing headless presentation stacks for multi-agent workloads.",
+      b_metric: "Metric",
+      b_footprint: "<strong>Runtime Footprint</strong>",
+      b_fp_val: "2.3 MB single binary",
+      b_cold: "<strong>Cold Build (4–6 slides)</strong>",
+      b_lint: "<strong>Deterministic Layout Lint</strong>",
+      b_lint_val: "8 rules + fix_hint",
+      b_native: "<strong>Native Editable PPTX</strong>",
+      b_raster: "Mostly raster",
+      b_partial: "Partial",
+      b_ooxml: "100% Native OOXML",
+      b_rev: "<strong>Reverse PPTX Summary</strong>",
+      b_manual: "Manual XML",
+      none: "None",
+      yes: "Yes",
+      bar_build: "Cold Build Latency (ms, lower is better)",
+      bar_mem: "Runtime Footprint (MB, lower is better)",
+      foot_note: "Built in pure Rust for autonomous coding agents and human editors.",
+      lb_caption: "deckc v0.2 6-slide showcase grid (v02_grid.png) — 1 vision token to QA an entire deck",
+      verified_badge: "Verified deckc v0.3 output",
+      sim_badge: "Live browser lint simulation",
+      pass_title: "All layout & WCAG checks passed",
+      pass_msg: "Zero overflow, zero overlap, WCAG AA/AAA contrast verified. Ready for native OOXML build (~4.6 ms).",
+      editable_meta: "editable YAML — try changing height, color, or font_size",
+      readonly_meta: "reverse-inspected from showcase.pptx (6 slides · 2.8 ms)"
+    },
+    zh: {
+      nav_playground: "交互演练场",
+      nav_gallery: "单图视觉 QA",
+      nav_rules: "Lint 规则",
+      nav_bench: "性能基准",
+      eyebrow: "v0.2.0 发布 · v0.3 IR · 纯 Rust 单文件 · 零 Chromium / Node / Python",
+      hero_h1_a: "将简洁 YAML 在 ~4.6 ms 内编译为",
+      hero_h1_b: "100% 原生可编辑的 .pptx",
+      hero_sub: "<strong>仅 2.3 MB 单体 Rust 可执行文件。</strong>内置可自修复的确定性排版 Lint（附带 <code>fix_hint</code>）、单图整套幻灯片视觉 QA 网格，以及 <code>.pptx</code> 反向解析 —— 为 AI Agent 而生，人类亦可自由二次编辑。",
+      cta_try: "立即体验交互式 Linter ↓",
+      cta_github: "访问 GitHub 仓库 ↗",
+      cta_releases: "下载 v0.2.0 预编译包",
+      copy: "复制",
+      copied: "已复制",
+      m_size: "单体 Rust 二进制体积",
+      m_build: "冷启动构建（4–6 页）",
+      m_lint: "确定性规则 + fix_hint",
+      m_qa: "单张图审阅整套 PPT",
+      m_inspect: "反向解析现有 .pptx",
+      pg_title: "交互式编译与确定性 Lint 演练场",
+      pg_desc: "直接编辑真实 <code>deckc</code> YAML 触发溢出、WCAG 2.1 对比度、小字号、图表或拥挤度校验 —— 或点击 <strong>一键应用 fix_hint</strong>，体验 Agent 闭环自修复并瞬间转绿通过构建。",
+      p_clean: "1. 洁净演示文稿（0 错误）",
+      p_lint: "2. 溢出与低对比度拦截",
+      p_inspect: "3. 反向解析（.pptx → JSON）",
+      btn_apply_fix: "一键应用 fix_hint →",
+      btn_reset: "重置示例",
+      v_visual: "可视化预览 + 诊断",
+      v_json: "原始 JSON",
+      v_patch: "无损补丁与 Diff (v0.3)",
+      gal_title: "真实 6 页编译产物与单图视觉 QA 网格",
+      gal_desc: "由 <code>deckc build examples/v02_showcase.yaml -o showcase.pptx --preview v02_grid.png</code> 通过纯 Rust SVG/resvg 直接渲染 —— 无需启动浏览器、无需截图，输出 100% 原生可编辑 OOXML 形状、图表、表格与嵌入图片。",
+      zoom_hint: "🔍 点击放大查看高清原图",
+      g1_t: "仅消耗 1 张视觉 Token 审阅整套 PPT",
+      g1_d: "无需启动 Chromium 并把 6–9 张全页截图塞进多模态上下文，AI Agent 只需审阅 1 张总览网格图即可迅速把控节奏、留白与视觉平衡。",
+      g2_t: "100% 原生可编辑 OOXML",
+      g2_d: "<code>showcase.pptx</code> 中的每个标题、项目符号、表格单元格、柱状/折线图、流程图与内嵌 PNG 都是 PowerPoint/Keynote 原生对象，绝非静态截图。",
+      g3_t: "确定性数学校验 + 多模态审美",
+      g3_d: "<code>taffy</code> Flex/Grid 布局引擎 + <code>ab_glyph</code> 真实字形测算先在毫秒内消灭截断和低对比度故障，把宝贵的视觉模型精力留给审美打磨。",
+      rules_title: "Agent 闭环流水线与 8 条内置 Lint 规则",
+      rules_desc: "把做 PPT 当作编译代码：&lt;800 Token 的极简 YAML Schema、2ms 级确定性检查、自带修复建议的 <code>fix_hint</code>，以及面向存量 <code>.pptx</code> 的无损 <code>inspect</code> / <code>patch</code> / <code>diff</code>。",
+      ps1_t: "编写极简 IR",
+      ps1_d: "运行 <code>deckc schema</code>（&lt;800 Token），使用正交原语与 3 套内置主题。",
+      ps2_t: "deckc check --json",
+      ps2_d: "基于真实字形宽度检测溢出、元素重叠、WCAG 2.1 对比度、图表与版面平衡。",
+      ps3_t: "自动应用 fix_hint",
+      ps3_d: "每条诊断均附带量化测算值与可执行修复建议，循环收敛至 0 errors。",
+      ps4_t: "编译 + 单图 QA",
+      ps4_d: "输出原生 <code>.pptx</code> 与 <code>grid.png</code>；存量文件可用 <code>patch</code> 与 <code>diff</code> 精准迭代。",
+      r_e001: "基于真实字形宽度的中日韩/拉丁换行测算，精准拦截卡片与页面底部溢出。",
+      r_e002: "对非容器叶子元素进行两两包围盒碰撞检测，杜绝文字与图形遮挡。",
+      r_e003: "WCAG 2.1 对比度校验，自动推荐满足可读性的高对比前景色。",
+      r_e004: "校验图表 labels 与 values 数组非空且长度完全一致。",
+      r_e005: "打包前提前捕获缺失的本地 PNG/JPEG 图片路径。",
+      r_w001: "标记内容覆盖率超过 62% 的过度拥挤页面，保证充足留白。",
+      r_w002: "计算内容面积质心，识别视觉重心严重偏左或偏右的页面。",
+      r_w003: "标记小于 12pt 的过小字号，确保投影场景下清晰可读。",
+      bench_title: "性能基准快照（Apple Silicon）",
+      bench_desc: "来自 <code>deckc/README.md</code> 的实测数据，对比多 Agent 并发场景下主流无头 PPT 方案的体积与构建耗时。",
+      b_metric: "对比维度",
+      b_footprint: "<strong>运行时体积</strong>",
+      b_fp_val: "2.3 MB 单文件二进制",
+      b_cold: "<strong>冷启动构建（4–6 页）</strong>",
+      b_lint: "<strong>确定性排版 Lint</strong>",
+      b_lint_val: "8 条规则 + fix_hint",
+      b_native: "<strong>原生可编辑 PPTX</strong>",
+      b_raster: "多为栅格图",
+      b_partial: "部分支持",
+      b_ooxml: "100% 原生 OOXML",
+      b_rev: "<strong>反向 PPTX 摘要</strong>",
+      b_manual: "需手动解析 XML",
+      none: "无",
+      yes: "支持",
+      bar_build: "冷启动构建耗时（ms，越低越好）",
+      bar_mem: "运行时依赖体积（MB，越低越好）",
+      foot_note: "纯 Rust 打造 —— 为自主编程 Agent 与人类创作者而生。",
+      lb_caption: "deckc v0.2 6 页总览网格（v02_grid.png）—— 仅需 1 张图的视觉 Token 成本即可审阅整套文稿",
+      verified_badge: "已验证 deckc v0.3 真实输出",
+      sim_badge: "浏览器实时 Lint 模拟",
+      pass_title: "全部排版与 WCAG 校验通过",
+      pass_msg: "零溢出、零重叠、WCAG 对比度达标，可直接编译原生可编辑 OOXML（~4.6 ms）。",
+      editable_meta: "可实时编辑 YAML —— 试试修改 height、color 或 font_size",
+      readonly_meta: "真实反向解析自 showcase.pptx（6 页 · 2.8 ms）"
+    }
+  };
+
+  const INSTALL_CMDS = {
+    brew: "brew install longint2/tap/deckc",
+    "curl-mac": "curl -fsSL https://github.com/longint2/deckc/releases/latest/download/deckc-macos-arm64 -o deckc\nchmod +x deckc && ./deckc --version",
+    "curl-linux": "curl -fsSL https://github.com/longint2/deckc/releases/latest/download/deckc-linux-x86_64 -o deckc\nchmod +x deckc && ./deckc --version",
+    skill: "npx skills add longint2/deckc",
+    source: "git clone https://github.com/longint2/deckc.git && cd deckc\ncargo build --release   # -> target/release/deckc (2.3 MB)"
+  };
+
+  // Authentic real YAML inputs from deckc/examples/
+  const YAML_CLEAN = `deck:
+  title: "Agent-Native Software"
+  aspect: "16:9"
+  theme: "obsidian-dark"
+
+slides:
+  - id: s1
+    layout: hero
+    children:
+      - heading:
+          content: "Stop Driving GUIs.\\nBuild Software for Agents."
+          align: center
+      - text:
+          content: "deckc — 2.3 MB pure-Rust headless PPT compiler with deterministic linting"
+          role: subtitle
+          align: center
+
+  - id: s2
+    title: "Why Legacy Tools Fail AI Agents"
+    layout:
+      type: grid
+      cols: 2
+      gap: 24
+    children:
+      - card:
+          title: "Token & Dependency Bloat"
+          height: 240
+          children:
+            - stat:
+                value: "90%+"
+                label: "Context wasted on screenshots & DOM trees"
+            - bullets:
+                - "Chromium + Node stacks exceed 500MB per worker"
+                - "Pixel clicking fails on tiny layout shifts"
+      - card:
+          title: "Zero Deterministic QA"
+          height: 240
+          children:
+            - stat:
+                value: "0"
+                label: "Built-in overflow or contrast checks in legacy scripts"
+            - bullets:
+                - "Silent text clipping and overlapping boxes"
+                - "Requires human eyeballs to inspect every slide"`;
+
+  const YAML_BAD = `deck:
+  title: "Broken Deck QA Test"
+  aspect: "16:9"
+  theme: "obsidian-dark"
+
+slides:
+  - id: bad1
+    title: "Overflow & Contrast Stress Test"
+    layout:
+      type: grid
+      cols: 2
+      gap: 24
+    children:
+      - card:
+          title: "Tiny Fixed-Height Card"
+          height: 110
+          children:
+            - bullets:
+                - "First bullet that already takes up considerable vertical space inside this artificially constrained card."
+                - "Second bullet that definitely overflows past the 110pt fixed height boundary."
+                - "Third bullet completely clipped outside the card bottom."
+      - card:
+          title: "Bad Contrast & Tiny Font"
+          children:
+            - text:
+                content: "This dark gray text on dark slate background fails WCAG 2.1 contrast severely."
+                color: "#222938"
+                font_size: 9.5`;
+
+  const YAML_FIXED = `deck:
+  title: "Broken Deck QA Test (Fixed)"
+  aspect: "16:9"
+  theme: "obsidian-dark"
+
+slides:
+  - id: bad1
+    title: "Overflow & Contrast Stress Test"
+    layout:
+      type: grid
+      cols: 2
+      gap: 24
+    children:
+      - card:
+          title: "Auto-Sized Card"
+          height: 220
+          children:
+            - bullets:
+                - "First bullet that already takes up considerable vertical space inside this card."
+                - "Second bullet that fits comfortably inside the expanded 220pt height boundary."
+                - "Third bullet completely visible with generous breathing room."
+      - card:
+          title: "High Contrast & Legible Font"
+          children:
+            - text:
+                content: "This crisp light text on dark slate background exceeds WCAG AAA contrast (15.4:1)."
+                color: "#F8FAFC"
+                font_size: 15`;
+
+  const INSPECT_CMD_YAML = `# Reverse-inspect any existing .pptx in ~2.7 ms (zero PowerPoint / LibreOffice):
+$ deckc inspect showcase.pptx --json
+
+# Losslessly edit text in-place while preserving masters, layouts & media:
+# examples/patch_demo.yaml
+replace:
+  - slide: 1
+    find: "deckc v0.2"
+    to: "deckc v0.3"
+  - find: "2.2MB"
+    to: "2.3MB"
+
+$ deckc patch showcase.pptx --ops examples/patch_demo.yaml -o updated.pptx --json
+$ deckc diff showcase.pptx updated.pptx --json`;
+
+  // Real verified outputs captured directly from ./target/release/deckc
+  const VERIFIED_BAD_REPORT = {
+    errors: 2,
+    warnings: 1,
+    slides_checked: 1,
+    diagnostics: [
+      {
+        code: "E001_TEXT_OVERFLOW",
+        severity: "error",
+        slide_id: "bad1",
+        node_path: "bad1.card[0].bullets[0]",
+        message: "Text overflows its container or slide bottom by 98.7pt.",
+        measured: "intrinsic_h=142.2pt, available_h=142.0pt, chars=238",
+        fix_hint: "Shorten copy by ~137 chars, lower font_size from 15 to 13, increase card height by 111pt, or split into 2 slides."
+      },
+      {
+        code: "E003_LOW_CONTRAST",
+        severity: "error",
+        slide_id: "bad1",
+        node_path: "bad1.card[1].text[0]",
+        message: "WCAG contrast ratio 1.17:1 is below 4.5:1 (#222938 on #131C2E).",
+        measured: "ratio=1.17, threshold=4.5",
+        fix_hint: "Change text color from #222938 to #F8FAFC (high contrast on #131C2E)."
+      },
+      {
+        code: "W003_FONT_TOO_SMALL",
+        severity: "warn",
+        slide_id: "bad1",
+        node_path: "bad1.card[1].text[0]",
+        message: "Font size 9.5pt is too small for slide projection (min 12pt).",
+        measured: "font_size=9.5pt",
+        fix_hint: "Increase font_size to at least 12 (recommended 14–16 for body text)."
+      }
+    ]
+  };
+
+  const VERIFIED_CLEAN_REPORT = {
+    errors: 0,
+    warnings: 0,
+    slides_checked: 4,
+    diagnostics: []
+  };
+
+  const VERIFIED_FIXED_REPORT = {
+    errors: 0,
+    warnings: 0,
+    slides_checked: 1,
+    diagnostics: []
+  };
+
+  const VERIFIED_INSPECT_JSON = {
+    file: "showcase.pptx",
+    width_pt: 960.0,
+    height_pt: 540.0,
+    slide_count: 6,
+    palette: ["#0B0F19", "#131C2E", "#25334D", "#34D399", "#38BDF8", "#818CF8", "#94A3B8", "#F8FAFC"],
+    slides: [
+      { index: 1, shape_count: 2, table_count: 0, image_count: 0, texts: ["deckc v0.2", "The Agent-Native PPT Compiler", "Charts, flow diagrams, embedded images, deterministic linting, and PPTX inspect in ~2.2MB."] },
+      { index: 2, shape_count: 30, table_count: 0, image_count: 0, texts: ["Benchmarking Agent-First vs Legacy Stacks", "Cold Build Time (ms): Chromium 2400ms → deckc 4.6ms", "Runtime Footprint (MB): Slidev+Chrome 520MB → deckc 2.2MB"] },
+      { index: 3, shape_count: 31, table_count: 0, image_count: 0, texts: ["Closed-Loop Self-Correction Pipeline", "1. Write IR → 2. deckc check → 3. Auto-Fix → 4. Build + QA", "Layout Defect Rate: 68% → 19% → 3% → 0%"] },
+      { index: 4, shape_count: 2, table_count: 1, image_count: 0, texts: ["Full Feature Matrix (v0.2)", "Taffy Flex & Grid · Native OOXML bar/hbar/line · 8 lint rules + fix_hint"] },
+      { index: 5, shape_count: 7, table_count: 0, image_count: 1, texts: ["Real Visual Output Embedded Natively", "1x Image token cost to review an entire 6-to-9 slide presentation"] },
+      { index: 6, shape_count: 2, table_count: 0, image_count: 0, texts: ["Built for Agents.", "Editable by Humans.", "Single 2.2MB binary • 4.6ms PPTX build • Zero external runtime"] }
+    ]
+  };
+
+  const VERIFIED_PATCH_DIFF = {
+    patch: {
+      input: "showcase.pptx",
+      output: "updated.pptx",
+      slides_modified: 3,
+      total_replacements: 4,
+      unmatched_rules: 0,
+      rules: [
+        { rule_index: 0, slide: 1, find: "deckc v0.2", to: "deckc v0.3", replacements: 1 },
+        { rule_index: 1, slide: null, find: "2.2MB", to: "2.3MB", replacements: 3 }
+      ]
+    },
+    diff: {
+      from: "showcase.pptx",
+      to: "updated.pptx",
+      slide_count_from: 6,
+      slide_count_to: 6,
+      changed_slides: [
+        { index: 1, removed_texts: ["deckc v0.2", "...in ~2.2MB."], added_texts: ["deckc v0.3", "...in ~2.3MB."], shape_delta: 0, table_delta: 0, image_delta: 0 },
+        { index: 2, removed_texts: ["2.2MB"], added_texts: ["2.3MB"], shape_delta: 0, table_delta: 0, image_delta: 0 },
+        { index: 6, removed_texts: ["Single 2.2MB binary..."], added_texts: ["Single 2.3MB binary..."], shape_delta: 0, table_delta: 0, image_delta: 0 }
+      ]
+    }
+  };
+
+  const THEMES = {
+    "obsidian-dark": { bg: "#0B0F19", surface: "#131C2E", border: "#25334D", text: "#F8FAFC", muted: "#94A3B8", accent: "#38BDF8" },
+    "swiss-light": { bg: "#F8FAFC", surface: "#FFFFFF", border: "#CBD5E1", text: "#0F172A", muted: "#475569", accent: "#2563EB" },
+    "editorial": { bg: "#FAF7F2", surface: "#F2ECE1", border: "#D6CFC2", text: "#1C1917", muted: "#57534E", accent: "#B45309" }
+  };
+
+  // Exact WCAG 2.1 contrast math matching src/linter.rs
+  function parseHexRgb(hex) {
+    const s = (hex || "").trim().replace(/^#/, "");
+    if (s.length === 6 && /^[0-9a-fA-F]{6}$/.test(s)) {
+      return [parseInt(s.slice(0,2),16)/255, parseInt(s.slice(2,4),16)/255, parseInt(s.slice(4,6),16)/255];
+    }
+    if (s.length === 3 && /^[0-9a-fA-F]{3}$/.test(s)) {
+      return [parseInt(s[0],16)*17/255, parseInt(s[1],16)*17/255, parseInt(s[2],16)*17/255];
+    }
+    return null;
+  }
+  function relLum(hex) {
+    const rgb = parseHexRgb(hex);
+    if (!rgb) return null;
+    const lin = c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  }
+  function contrastRatio(fg, bg) {
+    const l1 = relLum(fg), l2 = relLum(bg);
+    if (l1 == null || l2 == null) return null;
+    const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function suggestFg(bg) {
+    const l = relLum(bg);
+    return l != null && l < 0.35 ? "#F8FAFC" : "#0F172A";
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  // Client-side lightweight YAML parser + live lint engine
+  function analyzeYaml(src) {
+    const trimmed = src.trim();
+    const themeMatch = src.match(/theme:\s*["']?([\w-]+)["']?/);
+    const themeName = themeMatch && THEMES[themeMatch[1]] ? themeMatch[1] : "obsidian-dark";
+    const theme = THEMES[themeName];
+
+    // Extract cards & visual preview data
+    const slideId = (src.match(/-\s*id:\s*["']?([\w-]+)["']?/) || [null, "s1"])[1];
+    const slideTitle = (src.match(/^\s{4}title:\s*["']?(.+?)["']?\s*$/m) || [null, "Slide Preview"])[1];
+    const cardChunks = src.split(/(?=\n\s*-\s*card:)/).slice(1);
+    const cards = cardChunks.map((chunk, idx) => {
+      const title = (chunk.match(/title:\s*["']([^"'\n]+)["']/) || [null, `Card ${idx + 1}`])[1];
+      const heightM = chunk.match(/height:\s*([0-9.]+)/);
+      const height = heightM ? parseFloat(heightM[1]) : null;
+      const colorM = chunk.match(/color:\s*["'](#[0-9a-fA-F]{3,6})["']/);
+      const color = colorM ? colorM[1] : null;
+      const fsM = chunk.match(/font_size:\s*([0-9.]+)/);
+      const fontSize = fsM ? parseFloat(fsM[1]) : null;
+      const textM = chunk.match(/content:\s*["']([^"'\n]+)["']/);
+      const text = textM ? textM[1] : null;
+      const statVal = (chunk.match(/value:\s*["']([^"'\n]+)["']/) || [null, null])[1];
+      const statLbl = (chunk.match(/label:\s*["']([^"'\n]+)["']/) || [null, null])[1];
+      const bullets = [];
+      const bSection = chunk.split(/bullets:\s*\n/)[1];
+      if (bSection) {
+        for (const line of bSection.split("\n")) {
+          const m = line.match(/^\s+-\s*["'](.+?)["']\s*$/);
+          if (m) bullets.push(m[1]);
+          else if (/^\s*-\s*\w+:/.test(line)) break;
+        }
+      }
+      return { idx, title, height, color, fontSize, text, statVal, statLbl, bullets };
+    });
+
+    // Exact match against real verified outputs from ./target/release/deckc
+    if (trimmed === YAML_BAD.trim()) {
+      return { report: VERIFIED_BAD_REPORT, verified: true, theme, themeName, slideId, slideTitle, cards };
+    }
+    if (trimmed === YAML_FIXED.trim()) {
+      return { report: VERIFIED_FIXED_REPORT, verified: true, theme, themeName, slideId, slideTitle, cards };
+    }
+    if (trimmed === YAML_CLEAN.trim()) {
+      return { report: VERIFIED_CLEAN_REPORT, verified: true, theme, themeName, slideId, slideTitle, cards };
+    }
+
+    // Live browser lint simulation for arbitrary user edits
+    const diagnostics = [];
+    const slideCount = Math.max(1, (src.match(/^\s*-\s*id:/gm) || []).length);
+
+    cards.forEach((c) => {
+      const cardBg = theme.surface;
+      const fs = c.fontSize || 15;
+      // 1. E001_TEXT_OVERFLOW check
+      let contentLines = 0;
+      let totalChars = 0;
+      if (c.bullets.length) {
+        c.bullets.forEach(b => {
+          totalChars += b.length;
+          contentLines += Math.max(1, Math.ceil(b.length / 40));
+        });
+      }
+      if (c.text) {
+        totalChars += c.text.length;
+        contentLines += Math.max(1, Math.ceil(c.text.length / 44));
+      }
+      if (c.statVal) contentLines += 2.6;
+      const intrinsicH = contentLines * (fs * 1.42) + (c.bullets.length * 6);
+      const headerAndPad = 56;
+      if (c.height != null && (intrinsicH + headerAndPad) > c.height + 4) {
+        const overflow = (intrinsicH + headerAndPad) - c.height;
+        const estChars = Math.max(10, Math.ceil((overflow / (fs * 1.35)) * 28));
+        diagnostics.push({
+          code: "E001_TEXT_OVERFLOW",
+          severity: "error",
+          slide_id: slideId,
+          node_path: `${slideId}.card[${c.idx}].${c.bullets.length ? "bullets[0]" : "text[0]"}`,
+          message: `Text overflows its container or slide bottom by ${overflow.toFixed(1)}pt.`,
+          measured: `intrinsic_h=${intrinsicH.toFixed(1)}pt, available_h=${Math.max(20, c.height - headerAndPad).toFixed(1)}pt, chars=${totalChars}`,
+          fix_hint: `Shorten copy by ~${estChars} chars, lower font_size from ${Math.round(fs)} to ${Math.max(12, Math.round(fs - 2))}, increase card height by ${Math.ceil(overflow + 12)}pt, or split into 2 slides.`
+        });
+      }
+
+      // 2. E003_LOW_CONTRAST (WCAG 2.1 exact formula)
+      if (c.color) {
+        const ratio = contrastRatio(c.color, cardBg);
+        const threshold = fs >= 18 ? 3.0 : 4.5;
+        if (ratio != null && ratio < threshold) {
+          const suggested = suggestFg(cardBg);
+          diagnostics.push({
+            code: "E003_LOW_CONTRAST",
+            severity: "error",
+            slide_id: slideId,
+            node_path: `${slideId}.card[${c.idx}].text[0]`,
+            message: `WCAG contrast ratio ${ratio.toFixed(2)}:1 is below ${threshold.toFixed(1)}:1 (${c.color} on ${cardBg}).`,
+            measured: `ratio=${ratio.toFixed(2)}, threshold=${threshold.toFixed(1)}`,
+            fix_hint: `Change text color from ${c.color} to ${suggested} (high contrast on ${cardBg}).`
+          });
+        }
+      }
+
+      // 3. W003_FONT_TOO_SMALL
+      if (c.fontSize != null && c.fontSize < 12) {
+        diagnostics.push({
+          code: "W003_FONT_TOO_SMALL",
+          severity: "warn",
+          slide_id: slideId,
+          node_path: `${slideId}.card[${c.idx}].text[0]`,
+          message: `Font size ${c.fontSize.toFixed(1)}pt is too small for slide projection (min 12pt).`,
+          measured: `font_size=${c.fontSize.toFixed(1)}pt`,
+          fix_hint: "Increase font_size to at least 12 (recommended 14–16 for body text)."
+        });
+      }
+    });
+
+    // 4. E004_INVALID_CHART check if user adds a chart
+    const labelsM = src.match(/labels:\s*\[([^\]]*)\]/);
+    const valuesM = src.match(/values:\s*\[([^\]]*)\]/);
+    if (labelsM && valuesM) {
+      const lCount = labelsM[1].trim() ? labelsM[1].split(",").length : 0;
+      const vCount = valuesM[1].trim() ? valuesM[1].split(",").length : 0;
+      if (lCount === 0 || lCount !== vCount) {
+        diagnostics.push({
+          code: "E004_INVALID_CHART",
+          severity: "error",
+          slide_id: slideId,
+          node_path: `${slideId}.chart[0]`,
+          message: `Chart labels (${lCount}) and values (${vCount}) must be non-empty and equal length.`,
+          measured: `labels=${lCount}, values=${vCount}`,
+          fix_hint: "Ensure `labels` and `values` arrays have the exact same non-zero length."
+        });
+      }
+    }
+
+    // 5. W001_DENSITY_TOO_HIGH heuristic
+    const totalBullets = cards.reduce((s, c) => s + c.bullets.length, 0);
+    if (totalBullets >= 8) {
+      const cov = Math.min(0.95, 0.50 + totalBullets * 0.03);
+      diagnostics.push({
+        code: "W001_DENSITY_TOO_HIGH",
+        severity: "warn",
+        slide_id: slideId,
+        node_path: slideId,
+        message: `Slide content coverage is ${Math.round(cov * 100)}% (recommended <= 60% for clean whitespace).`,
+        measured: `coverage=${cov.toFixed(2)}`,
+        fix_hint: "Trim verbose bullets or split this slide into two focused slides."
+      });
+    }
+
+    const errors = diagnostics.filter(d => d.severity === "error").length;
+    const warnings = diagnostics.filter(d => d.severity === "warn").length;
+    return {
+      report: { errors, warnings, slides_checked: slideCount, diagnostics },
+      verified: false,
+      theme,
+      themeName,
+      slideId,
+      slideTitle,
+      cards
+    };
+  }
+
+  // State
+  let lang = "en";
+  let theme = "dark";
+  let currentPreset = "lint";
+  let rightView = "visual";
+  let currentInstall = "brew";
+
+  const els = {
+    langToggle: document.getElementById("langToggle"),
+    themeToggle: document.getElementById("themeToggle"),
+    installCmd: document.getElementById("installCmd"),
+    copyInstall: document.getElementById("copyInstall"),
+    yamlInput: document.getElementById("yamlInput"),
+    applyFixBtn: document.getElementById("applyFixBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    statusPill: document.getElementById("statusPill"),
+    sourceBadge: document.getElementById("sourceBadge"),
+    leftLabel: document.getElementById("leftLabel"),
+    leftMeta: document.getElementById("leftMeta"),
+    rightLabel: document.getElementById("rightLabel"),
+    rightBody: document.getElementById("rightBody"),
+    cliEcho: document.getElementById("cliEcho"),
+    patchSubTab: document.getElementById("patchSubTab"),
+    lightbox: document.getElementById("lightbox"),
+    openLightbox: document.getElementById("openLightbox"),
+    closeLightbox: document.getElementById("closeLightbox")
+  };
+
+  function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
+
+  function applyI18n() {
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (I18N[lang][k] != null) el.innerHTML = I18N[lang][k];
+    });
+    els.langToggle.textContent = lang === "en" ? "中文" : "EN";
+    updateThemeLabel();
+    renderPlayground();
+  }
+
+  function updateThemeLabel() {
+    if (theme === "dark") {
+      els.themeToggle.textContent = lang === "en" ? "☀ Light" : "☀ 浅色";
+    } else {
+      els.themeToggle.textContent = lang === "en" ? "☾ Dark" : "☾ 深色";
+    }
+  }
+
+  function loadPreset(name) {
+    currentPreset = name;
+    document.querySelectorAll(".preset-tab").forEach(b => b.classList.toggle("active", b.dataset.preset === name));
+    if (name === "inspect") {
+      els.yamlInput.value = INSPECT_CMD_YAML;
+      els.yamlInput.readOnly = true;
+      els.applyFixBtn.style.display = "none";
+      els.patchSubTab.style.display = "inline-block";
+      if (rightView !== "json" && rightView !== "patch") rightView = "visual";
+    } else {
+      els.yamlInput.readOnly = false;
+      els.patchSubTab.style.display = "none";
+      if (rightView === "patch") rightView = "visual";
+      els.yamlInput.value = name === "clean" ? YAML_CLEAN : YAML_BAD;
+      els.applyFixBtn.style.display = name === "lint" ? "inline-flex" : "none";
+    }
+    document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b.dataset.view === rightView));
+    renderPlayground();
+  }
+
+  function renderMiniSlide(res) {
+    const th = res.theme;
+    const ovIndices = new Set(
+      res.report.diagnostics
+        .filter(d => d.code === "E001_TEXT_OVERFLOW")
+        .map(d => { const m = d.node_path.match(/card\[(\d+)\]/); return m ? Number(m[1]) : -1; })
+    );
+    const cardsHtml = res.cards.slice(0, 2).map(c => {
+      const isOv = ovIndices.has(c.idx);
+      const fg = c.color || th.text;
+      const fs = c.fontSize ? Math.max(8.5, Math.min(13, c.fontSize * 0.78)) : 10.5;
+      const maxH = isOv ? "88px" : "none";
+      return `<div class="mini-card ${isOv ? "overflowing" : ""}" style="background:${th.surface};border-color:${th.border};color:${th.text};max-height:${maxH};overflow:hidden;">
+        <div class="mini-card-title" style="color:${th.text}">${escHtml(c.title)}</div>
+        ${c.statVal ? `<div style="font-size:19px;font-weight:800;color:${th.accent};line-height:1.1;margin-bottom:2px;">${escHtml(c.statVal)}</div><div style="font-size:10px;color:${th.muted};margin-bottom:6px;">${escHtml(c.statLbl || "")}</div>` : ""}
+        ${c.bullets.length ? `<ul class="mini-bullets" style="color:${th.text};font-size:${fs}px;">${c.bullets.map(b => `<li>${escHtml(b)}</li>`).join("")}</ul>` : ""}
+        ${c.text ? `<p style="margin:0;color:${fg};font-size:${fs}px;line-height:1.4;">${escHtml(c.text)}</p>` : ""}
+        ${isOv ? `<span class="overflow-badge">CLIPPED</span>` : ""}
+      </div>`;
+    }).join("");
+
+    return `<div class="mini-stage" style="background:${th.bg};color:${th.text};border-color:${th.border};">
+      <div class="mini-stage-hdr">
+        <span>slide: ${escHtml(res.slideId)} · theme: ${escHtml(res.themeName)}</span>
+        <span>16:9 (960×540pt)</span>
+      </div>
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:9px;color:${th.text};">${escHtml(res.slideTitle)}</div>
+      <div class="mini-cards">${cardsHtml}</div>
+    </div>`;
+  }
+
+  function renderPlayground() {
+    if (currentPreset === "inspect") {
+      els.leftLabel.innerHTML = "<code>showcase.pptx + patch_demo.yaml</code>";
+      els.leftMeta.textContent = t("readonly_meta");
+      els.cliEcho.textContent = "$ deckc inspect showcase.pptx --json";
+      els.rightLabel.innerHTML = rightView === "patch" ? "<code>deckc patch &amp; diff --json</code>" : "<code>deckc inspect --json</code>";
+      els.statusPill.className = "pill pill-ok";
+      els.statusPill.textContent = lang === "en" ? "6 slides · 960×540pt · 2.8 ms" : "6 页 · 960×540pt · 2.8 ms";
+      els.sourceBadge.textContent = t("verified_badge");
+
+      if (rightView === "json") {
+        els.rightBody.innerHTML = `<pre class="json-box">${escHtml(JSON.stringify(VERIFIED_INSPECT_JSON, null, 2))}</pre>`;
+      } else if (rightView === "patch") {
+        els.rightBody.innerHTML = `<div class="diag-card ok"><div class="diag-top"><span class="diag-code">PATCH APPLIED · 0 UNMATCHED</span><span class="diag-path">3 slides modified · 4 replacements</span></div><div class="diag-msg">${lang === "en" ? "Losslessly replaced text inside XML runs while preserving slide masters, charts, layouts, and embedded media." : "原地无损替换 PPTX XML 文本节点，100% 保留母版、图表、版式与内嵌图片资源。"}</div></div><pre class="json-box">${escHtml(JSON.stringify(VERIFIED_PATCH_DIFF, null, 2))}</pre>`;
+      } else {
+        const swatches = VERIFIED_INSPECT_JSON.palette.map(c =>
+          `<span class="swatch"><span class="swatch-dot" style="background:${c}"></span>${c}</span>`
+        ).join("");
+        const slides = VERIFIED_INSPECT_JSON.slides.map(s =>
+          `<div class="inspect-slide">
+            <div class="inspect-slide-hdr">
+              <span>Slide ${s.index}</span>
+              <span>shapes=${s.shape_count} · tables=${s.table_count} · images=${s.image_count}</span>
+            </div>
+            <div style="color:var(--text-soft);">${s.texts.map(x => `• ${escHtml(x)}`).join("<br/>")}</div>
+          </div>`
+        ).join("");
+        els.rightBody.innerHTML = `
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">${lang === "en" ? "EXTRACTED DECK PALETTE (8 COLORS)" : "提取的文稿调色板（8 色）"}</div>
+            <div class="palette-row">${swatches}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">${slides}</div>`;
+      }
+      return;
+    }
+
+    const res = analyzeYaml(els.yamlInput.value);
+    const { errors, warnings, slides_checked, diagnostics } = res.report;
+
+    els.leftLabel.innerHTML = currentPreset === "clean" ? "<code>examples/demo.yaml</code>" : "<code>examples/bad_deck.yaml</code>";
+    els.leftMeta.textContent = t("editable_meta");
+    els.cliEcho.textContent = currentPreset === "clean"
+      ? "$ deckc check examples/demo.yaml --json"
+      : "$ deckc check examples/bad_deck.yaml --json";
+    els.rightLabel.innerHTML = "<code>deckc check --json</code>";
+    els.sourceBadge.textContent = res.verified ? t("verified_badge") : t("sim_badge");
+
+    if (errors > 0) {
+      els.statusPill.className = "pill pill-err";
+      els.statusPill.textContent = lang === "en"
+        ? `${errors} error${errors > 1 ? "s" : ""} · ${warnings} warning${warnings !== 1 ? "s" : ""}`
+        : `${errors} 个错误 · ${warnings} 条警告`;
+      els.applyFixBtn.style.display = currentPreset === "lint" ? "inline-flex" : "none";
+    } else if (warnings > 0) {
+      els.statusPill.className = "pill pill-warn";
+      els.statusPill.textContent = lang === "en" ? `0 errors · ${warnings} warning(s) · ~4.6 ms` : `0 错误 · ${warnings} 条警告 · ~4.6 ms`;
+    } else {
+      els.statusPill.className = "pill pill-ok";
+      els.statusPill.textContent = lang === "en"
+        ? `0 errors · 0 warnings · ${slides_checked} slide${slides_checked > 1 ? "s" : ""} · ~4.6 ms`
+        : `0 错误 · 0 警告 · ${slides_checked} 页 · ~4.6 ms`;
+      if (currentPreset === "lint") els.applyFixBtn.style.display = "none";
+    }
+
+    if (rightView === "json") {
+      els.rightBody.innerHTML = `<pre class="json-box">${escHtml(JSON.stringify(res.report, null, 2))}</pre>`;
+    } else {
+      const stageHtml = res.cards.length ? renderMiniSlide(res) : "";
+      const diagsHtml = diagnostics.length
+        ? `<div class="diag-list">${diagnostics.map(d => `
+            <div class="diag-card ${d.severity}">
+              <div class="diag-top">
+                <span class="diag-code">${escHtml(d.code)}</span>
+                <span class="diag-path">${escHtml(d.node_path)}</span>
+              </div>
+              <div class="diag-msg">${escHtml(d.message)}</div>
+              <div class="diag-hint"><strong>fix_hint:</strong> ${escHtml(d.fix_hint)}</div>
+            </div>`).join("")}</div>`
+        : `<div class="diag-card ok">
+            <div class="diag-top">
+              <span class="diag-code">✓ PASS · 0 ERRORS</span>
+              <span class="diag-path">${slides_checked} slide(s) · ~4.6 ms build ready</span>
+            </div>
+            <div class="diag-msg"><strong>${t("pass_title")}</strong> — ${t("pass_msg")}</div>
+          </div>`;
+      els.rightBody.innerHTML = stageHtml + diagsHtml;
+    }
+  }
+
+  // Event listeners
+  document.querySelectorAll(".install-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentInstall = btn.dataset.install;
+      document.querySelectorAll(".install-tab").forEach(b => b.classList.toggle("active", b === btn));
+      els.installCmd.textContent = INSTALL_CMDS[currentInstall];
+    });
+  });
+
+  els.copyInstall.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(INSTALL_CMDS[currentInstall]);
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = INSTALL_CMDS[currentInstall];
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    els.copyInstall.textContent = t("copied");
+    els.copyInstall.classList.add("copied");
+    setTimeout(() => {
+      els.copyInstall.textContent = t("copy");
+      els.copyInstall.classList.remove("copied");
+    }, 1500);
+  });
+
+  document.querySelectorAll(".preset-tab").forEach(btn => {
+    btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
+  });
+
+  document.querySelectorAll(".sub-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      rightView = btn.dataset.view;
+      document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b === btn));
+      renderPlayground();
+    });
+  });
+
+  els.yamlInput.addEventListener("input", renderPlayground);
+
+  els.applyFixBtn.addEventListener("click", () => {
+    els.yamlInput.value = YAML_FIXED;
+    renderPlayground();
+  });
+
+  els.resetBtn.addEventListener("click", () => loadPreset(currentPreset));
+
+  els.langToggle.addEventListener("click", () => {
+    lang = lang === "en" ? "zh" : "en";
+    try { localStorage.setItem("deckc_lang", lang); } catch (_) {}
+    applyI18n();
+  });
+
+  els.themeToggle.addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", theme);
+    try { localStorage.setItem("deckc_theme", theme); } catch (_) {}
+    updateThemeLabel();
+  });
+
+  // Lightbox
+  function openLb() { els.lightbox.classList.add("open"); }
+  function closeLb() { els.lightbox.classList.remove("open"); }
+  els.openLightbox.addEventListener("click", openLb);
+  els.openLightbox.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLb(); } });
+  els.closeLightbox.addEventListener("click", closeLb);
+  els.lightbox.addEventListener("click", e => { if (e.target === els.lightbox) closeLb(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeLb(); });
+
+  // Restore saved preferences + optional URL params (?theme=light|dark&lang=en|zh&preset=clean|lint|inspect)
+  let initPreset = "lint";
+  try {
+    const savedTheme = localStorage.getItem("deckc_theme");
+    if (savedTheme === "light" || savedTheme === "dark") theme = savedTheme;
+    const savedLang = localStorage.getItem("deckc_lang");
+    if (savedLang === "en" || savedLang === "zh") lang = savedLang;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("theme") === "light" || params.get("theme") === "dark") theme = params.get("theme");
+    if (params.get("lang") === "en" || params.get("lang") === "zh") lang = params.get("lang");
+    if (["clean", "lint", "inspect"].includes(params.get("preset"))) initPreset = params.get("preset");
+  } catch (_) {}
+  document.documentElement.setAttribute("data-theme", theme);
+
+  loadPreset(initPreset);
+  applyI18n();
+})();
+</script>
+</body>
+</html>

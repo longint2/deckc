@@ -9,7 +9,7 @@ repository = "https://github.com/longint2/deckc"
 authors = ["longint2"]
 keywords = ["pptx", "powerpoint", "slides", "cli", "ai"]
 categories = ["command-line-utilities", "visualization"]
-exclude = [".github/", "assets/"]
+exclude = [".github/", "assets/", "docs/"]
 
 [dependencies]
 ab_glyph = "0.2"
