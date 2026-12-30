@@ -1,5 +1,8 @@
 # `deckc` — The Agent-Native Headless PPT Compiler
 
+[![CI](https://github.com/longint2/deckc/actions/workflows/ci.yml/badge.svg)](https://github.com/longint2/deckc/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/longint2/deckc?style=flat-square&color=10B981)](https://github.com/longint2/deckc/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_Playground-38BDF8?style=flat-square)](https://longint2.github.io/deckc/)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **[Interactive Live Demo ↗](https://longint2.github.io/deckc/)**
@@ -76,7 +79,7 @@ chmod +x deckc
 
 > Tip: Move `deckc` into a directory on your `PATH` (for example `mv deckc /usr/local/bin/deckc`) to run `deckc` from anywhere.
 
-### Build from source (Rust 1.75+)
+### Build from source (Rust 1.88+)
 
 ```bash
 git clone https://github.com/longint2/deckc.git

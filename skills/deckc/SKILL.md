@@ -22,13 +22,13 @@ If `deckc` is not installed, ask the user before installing. Supported installat
   brew install longint2/tap/deckc
   ```
 - **Prebuilt binary (macOS arm64 / Linux x86_64 / Windows x86_64):** download from [longint2/deckc releases](https://github.com/longint2/deckc/releases/latest).
-- **From source (Rust 1.75+, includes `v0.3` `patch` & `diff` subcommands):**
+- **From source (Rust 1.88+, includes `v0.3.0` `patch` & `diff` subcommands):**
   ```bash
   git clone https://github.com/longint2/deckc.git
-  cd deckc && cargo build --release
+  cd deckc && cargo build --release --locked
   ```
 
-> **Note:** Prebuilt `v0.2.0` binaries include `schema`, `init`, `check`, `build`, and `inspect`. Source builds from `main` (`v0.3.0+`) additionally include `patch` and `diff`.
+> **Note:** Prebuilt `v0.3.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `init`, `check`, `build`, `inspect`, `patch`, and `diff`.
 
 ## Core Workflow: Creating a New Deck
 

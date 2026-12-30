@@ -1,5 +1,8 @@
 # `deckc` — Agent 原生的无头 PPT 编译器
 
+[![CI](https://github.com/longint2/deckc/actions/workflows/ci.yml/badge.svg)](https://github.com/longint2/deckc/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/longint2/deckc?style=flat-square&color=10B981)](https://github.com/longint2/deckc/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![在线演示](https://img.shields.io/badge/Live_Demo-%E4%BA%A4%E4%BA%92%E5%BC%8F%E6%BC%94%E7%BB%83%E5%9C%BA-38BDF8?style=flat-square)](https://longint2.github.io/deckc/)
 
 [English](README.md) · **简体中文** · **[在线交互式演示 ↗](https://longint2.github.io/deckc/)**
@@ -76,7 +79,7 @@ chmod +x deckc
 
 > 提示：将 `deckc` 移动到 `PATH` 目录（例如 `mv deckc /usr/local/bin/deckc`）即可在任意目录直接执行 `deckc`。
 
-### 从源码构建（Rust 1.75+）
+### 从源码构建（Rust 1.88+）
 
 ```bash
 git clone https://github.com/longint2/deckc.git
