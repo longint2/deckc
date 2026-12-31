@@ -8,9 +8,16 @@
 [English](README.md) · **简体中文** · **[在线交互式演示 ↗](https://longint2.github.io/deckc/)**
 
 > **2.3 MB 单体 Rust 可执行文件。无需 Chromium、无需 Node、无需 Python、无需 LibreOffice。**  
-> 在约 5 ms 内将简洁的声明式 YAML 编译为 **100% 原生可编辑的 `.pptx`** —— 内置确定性排版 Lint（附带 `fix_hint`）、单图整套幻灯片视觉 QA 网格预览，以及现有 `.pptx` 的反向解析与无损补丁能力。
+> 在约 5 ms 内将简洁的声明式 YAML 编译为 **100% 原生可编辑的 `.pptx`** —— 内置确定性排版 Lint（附带 `fix_hint`）、单图整套幻灯片视觉 QA 网格预览，以及现有 `.pptx` 的反向解析、无损补丁与结构化 Diff。
 
-![deckc v0.2 6 页示例总览网格](assets/v02_grid.png)
+![deckc 确定性 Lint、编译预览与无损 Patch/Diff 闭环演示](assets/demo.gif)
+
+<details>
+<summary>查看高分辨率 6 页输出总览网格（<code>assets/v02_grid.png</code>）</summary>
+
+![deckc 6 页示例总览网格](assets/v02_grid.png)
+
+</details>
 
 ---
 
@@ -38,15 +45,39 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ---
 
-## 性能基准快照（Apple Silicon）
+## 可复现性能基准（Apple M3 Pro）
+
+使用仓库内置的标准库脚本即可在本机复现所有 `deckc` 数据（无需额外依赖）：
+
+```bash
+cargo build --release
+python3 bench/run_bench.py
+```
+
+### `deckc v0.3.0` 端到端 CLI 耗时（含操作系统进程启动开销）
+
+单文件二进制体积：**2.30 MB**（`2,415,600` 字节，macOS arm64，`opt-level = "z"`，LTO + strip）。
+
+| 操作 | 输入 | 中位数 (ms) | p95 (ms) |
+| :--- | :--- | ---: | ---: |
+| `check`（4 页，0 错误） | `examples/demo.yaml` | **7.64** | 8.96 |
+| `check`（拦截 `E001`/`E003`） | `examples/bad_deck.yaml` | **5.87** | 6.87 |
+| `build` 仅生成 PPTX（4 页） | `examples/demo.yaml` | **9.48** *(进程内 5.1 ms)* | 10.50 |
+| `build` 仅生成 PPTX（6 页 + 嵌入 PNG） | `examples/v02_showcase.yaml` | **13.44** *(进程内 8.0 ms)* | 14.65 |
+| `build` PPTX + PNG 视觉网格（4 页） | `examples/demo.yaml --preview` | **427.80** *(含系统字体加载与 `resvg` 栅格化)* | 472.32 |
+| `inspect` 反向解析现有 `.pptx`（6 页） | `showcase.pptx` | **4.62** *(进程内 2.3 ms)* | 4.91 |
+| `patch` 无损 XML 补丁 | `examples/patch_demo.yaml` | **10.15** | 11.67 |
+| `diff` 两份 `.pptx` 对比（6 页） | `showcase.pptx` vs `patched.pptx` | **7.14** | 9.97 |
+
+### 与传统无头方案的架构对比
 
 | 指标 | Slidev / Marp + Chromium | LibreOffice Headless | `python-pptx` | **`deckc` (Rust)** |
 | :--- | :---: | :---: | :---: | :---: |
-| **运行时体积** | ~520 MB | ~410 MB | ~85 MB | **2.3 MB 单文件二进制** |
-| **冷启动构建（4–6 页）** | ~2,400 ms | ~1,850 ms | ~320 ms | **~4.6 ms** |
+| **运行时体积** | ~520 MB | ~410 MB | ~85 MB | **2.30 MB 单文件二进制** |
+| **PPTX 构建（4–6 页）** | ~2–3 s *(含浏览器启动)* | ~1.5–2 s | ~300 ms *(含 Python 启动)* | **~9–13 ms CLI（进程内 ~5–8 ms）** |
 | **确定性排版 Lint** | 无 | 无 | 无 | **8 条规则 + `fix_hint`** |
 | **原生可编辑 PPTX** | 多为栅格图 | 部分支持 | 支持 | **100% 原生 OOXML** |
-| **反向 PPTX 摘要** | 无 | 无 | 需手动解析 XML | **`deckc inspect` (2.7 ms)** |
+| **存量 `.pptx` 工具链** | 无 | 无 | 需手动解析 XML | **`inspect` / `patch` / `diff`** |
 
 ---
 
@@ -135,19 +166,24 @@ deckc diff showcase.pptx updated.pptx
 {
   "errors": 2,
   "warnings": 1,
+  "slides_checked": 1,
   "diagnostics": [
     {
       "code": "E001_TEXT_OVERFLOW",
       "severity": "error",
+      "slide_id": "bad1",
       "node_path": "bad1.card[0].bullets[0]",
-      "message": "Text overflows its container or slide bottom by 78.0pt.",
-      "fix_hint": "Shorten copy by ~108 chars, lower font_size from 15 to 13, increase card height by 90pt, or split into 2 slides."
+      "message": "Text overflows its container or slide bottom by 98.7pt.",
+      "measured": "intrinsic_h=142.2pt, available_h=43.5pt, overflow=98.7pt, chars=238",
+      "fix_hint": "Shorten copy by ~137 chars, lower font_size from 15 to 13, increase card height by 111pt, or split into 2 slides."
     },
     {
       "code": "E003_LOW_CONTRAST",
       "severity": "error",
+      "slide_id": "bad1",
       "node_path": "bad1.card[1].text[0]",
       "message": "WCAG contrast ratio 1.17:1 is below 4.5:1 (#222938 on #131C2E).",
+      "measured": "ratio=1.17, threshold=4.5",
       "fix_hint": "Change text color from #222938 to #F8FAFC (high contrast on #131C2E)."
     }
   ]

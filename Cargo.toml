@@ -5,11 +5,12 @@ edition = "2021"
 description = "Agent-native headless PPT compiler with deterministic layout linting and native PPTX/preview output"
 license = "MIT"
 readme = "README.md"
+homepage = "https://longint2.github.io/deckc/"
 repository = "https://github.com/longint2/deckc"
 authors = ["longint2"]
 keywords = ["pptx", "powerpoint", "slides", "cli", "ai"]
 categories = ["command-line-utilities", "visualization"]
-exclude = [".github/", "assets/", "docs/"]
+exclude = [".github/", "assets/", "bench/", "docs/"]
 
 [dependencies]
 ab_glyph = "0.2"

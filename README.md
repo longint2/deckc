@@ -8,9 +8,16 @@
 [English](README.md) · [简体中文](README.zh-CN.md) · **[Interactive Live Demo ↗](https://longint2.github.io/deckc/)**
 
 > **2.3 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero LibreOffice.**  
-> Compile concise declarative YAML into **100% native editable `.pptx`** in ~5 ms — with deterministic layout linting (`fix_hint` included), 1-image full-deck visual QA grids, and `.pptx` reverse inspection.
+> Compile concise declarative YAML into **100% native editable `.pptx`** in ~5 ms — with deterministic layout linting (`fix_hint` included), 1-image full-deck visual QA grids, and lossless `.pptx` `inspect` / `patch` / `diff`.
 
-![deckc v0.2 6-slide showcase grid](assets/v02_grid.png)
+![deckc closed-loop lint, build, preview, and patch/diff demo](assets/demo.gif)
+
+<details>
+<summary>View full-resolution 6-slide showcase grid (<code>assets/v02_grid.png</code>)</summary>
+
+![deckc 6-slide showcase grid](assets/v02_grid.png)
+
+</details>
 
 ---
 
@@ -38,15 +45,39 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ---
 
-## Benchmark Snapshot (Apple Silicon)
+## Reproducible Benchmarks (Apple M3 Pro)
+
+Reproduce all `deckc` numbers locally (stdlib Python 3 only, no extra packages):
+
+```bash
+cargo build --release
+python3 bench/run_bench.py
+```
+
+### End-to-end `deckc v0.3.0` CLI timings (includes OS subprocess startup)
+
+Binary size: **2.30 MB** (`2,415,600` bytes, macOS arm64, `opt-level = "z"`, LTO + stripped).
+
+| Operation | Input | Median (ms) | p95 (ms) |
+| :--- | :--- | ---: | ---: |
+| `check` (4 slides, 0 errors) | `examples/demo.yaml` | **7.64** | 8.96 |
+| `check` (catches `E001`/`E003`) | `examples/bad_deck.yaml` | **5.87** | 6.87 |
+| `build` PPTX only (4 slides) | `examples/demo.yaml` | **9.48** *(5.1 ms in-process)* | 10.50 |
+| `build` PPTX only (6 slides + PNG embed) | `examples/v02_showcase.yaml` | **13.44** *(8.0 ms in-process)* | 14.65 |
+| `build` PPTX + PNG QA grid (4 slides) | `examples/demo.yaml --preview` | **427.80** *(system font scan + `resvg`)* | 472.32 |
+| `inspect` existing `.pptx` (6 slides) | `showcase.pptx` | **4.62** *(2.3 ms in-process)* | 4.91 |
+| `patch` existing `.pptx` (lossless XML) | `examples/patch_demo.yaml` | **10.15** | 11.67 |
+| `diff` two `.pptx` decks (6 slides) | `showcase.pptx` vs `patched.pptx` | **7.14** | 9.97 |
+
+### Architecture comparison vs. legacy headless stacks
 
 | Metric | Slidev / Marp + Chromium | LibreOffice Headless | `python-pptx` | **`deckc` (Rust)** |
 | :--- | :---: | :---: | :---: | :---: |
-| **Runtime Footprint** | ~520 MB | ~410 MB | ~85 MB | **2.3 MB single binary** |
-| **Cold Build (4–6 slides)** | ~2,400 ms | ~1,850 ms | ~320 ms | **~4.6 ms** |
+| **Runtime Footprint** | ~520 MB | ~410 MB | ~85 MB | **2.30 MB single binary** |
+| **PPTX Build (4–6 slides)** | ~2–3 s *(browser boot)* | ~1.5–2 s | ~300 ms *(Python startup)* | **~9–13 ms CLI (~5–8 ms in-proc)** |
 | **Deterministic Layout Lint** | None | None | None | **8 rules + `fix_hint`** |
 | **Native Editable PPTX** | Mostly raster | Partial | Yes | **100% Native OOXML** |
-| **Reverse PPTX Summary** | None | None | Manual XML | **`deckc inspect` (2.7 ms)** |
+| **Existing `.pptx` Tooling** | None | None | Manual XML | **`inspect` / `patch` / `diff`** |
 
 ---
 
@@ -135,19 +166,24 @@ Run `deckc check examples/bad_deck.yaml --json` on a broken deck and `deckc` ret
 {
   "errors": 2,
   "warnings": 1,
+  "slides_checked": 1,
   "diagnostics": [
     {
       "code": "E001_TEXT_OVERFLOW",
       "severity": "error",
+      "slide_id": "bad1",
       "node_path": "bad1.card[0].bullets[0]",
-      "message": "Text overflows its container or slide bottom by 78.0pt.",
-      "fix_hint": "Shorten copy by ~108 chars, lower font_size from 15 to 13, increase card height by 90pt, or split into 2 slides."
+      "message": "Text overflows its container or slide bottom by 98.7pt.",
+      "measured": "intrinsic_h=142.2pt, available_h=43.5pt, overflow=98.7pt, chars=238",
+      "fix_hint": "Shorten copy by ~137 chars, lower font_size from 15 to 13, increase card height by 111pt, or split into 2 slides."
     },
     {
       "code": "E003_LOW_CONTRAST",
       "severity": "error",
+      "slide_id": "bad1",
       "node_path": "bad1.card[1].text[0]",
       "message": "WCAG contrast ratio 1.17:1 is below 4.5:1 (#222938 on #131C2E).",
+      "measured": "ratio=1.17, threshold=4.5",
       "fix_hint": "Change text color from #222938 to #F8FAFC (high contrast on #131C2E)."
     }
   ]
