@@ -349,6 +349,31 @@ slides:
         assert!(codes.contains(&"E001_TEXT_OVERFLOW"), "expected overflow error, got {:?}", codes);
         assert!(codes.contains(&"E003_LOW_CONTRAST"), "expected contrast error, got {:?}", codes);
         assert!(codes.contains(&"W003_FONT_TOO_SMALL"), "expected small font warning, got {:?}", codes);
+
+        let ov = report
+            .diagnostics
+            .iter()
+            .find(|d| d.code == "E001_TEXT_OVERFLOW")
+            .expect("overflow diagnostic");
+        assert!(
+            ov.measured.contains("overflow="),
+            "expected explicit overflow measurement, got {}",
+            ov.measured
+        );
+        // Constrained 90pt card leaves well under 90pt available height for body bullets.
+        let avail_str = ov
+            .measured
+            .split("available_h=")
+            .nth(1)
+            .and_then(|s| s.split("pt").next())
+            .expect("available_h present");
+        let avail_h: f32 = avail_str.parse().expect("numeric available_h");
+        assert!(
+            avail_h < 60.0,
+            "expected card-bounded available_h < 60pt, got {} ({})",
+            avail_h,
+            ov.measured
+        );
     }
 
     #[test]

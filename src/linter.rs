@@ -70,11 +70,17 @@ fn lint_slide(slide: &LayoutSlide, out: &mut Vec<Diagnostic>) {
             // Check against allocated rect (e.g. constrained container)
             let box_overflow = intrinsic_h - el.rect.h;
             // Check against slide bottom
+            let slide_available_h = (safe_bottom - el.rect.y).max(0.0);
             let slide_overflow = (el.rect.y + intrinsic_h) - safe_bottom;
             // Check against parent card bottom if this element is inside a card
             let mut card_overflow = 0.0_f32;
+            let mut card_available_h = f32::INFINITY;
             for (card_path, card_rect) in &cards {
                 if el.path.starts_with(card_path) && el.path.len() > card_path.len() {
+                    let avail = (card_rect.bottom() - 12.0 - el.rect.y).max(0.0);
+                    if avail < card_available_h {
+                        card_available_h = avail;
+                    }
                     let ov = (el.rect.y + intrinsic_h) - (card_rect.bottom() - 12.0);
                     if ov > card_overflow {
                         card_overflow = ov;
@@ -82,6 +88,7 @@ fn lint_slide(slide: &LayoutSlide, out: &mut Vec<Diagnostic>) {
                 }
             }
 
+            let effective_available_h = el.rect.h.min(slide_available_h).min(card_available_h);
             let worst_overflow = box_overflow.max(slide_overflow).max(card_overflow);
             if worst_overflow > 4.0 {
                 let est_chars_over = ((worst_overflow / (font_size * 1.35)) * 28.0).ceil() as usize;
@@ -92,7 +99,10 @@ fn lint_slide(slide: &LayoutSlide, out: &mut Vec<Diagnostic>) {
                     slide_id: slide.id.clone(),
                     node_path: el.path.clone(),
                     message: format!("Text overflows its container or slide bottom by {:.1}pt.", worst_overflow),
-                    measured: format!("intrinsic_h={:.1}pt, available_h={:.1}pt, chars={}", intrinsic_h, el.rect.h, char_count),
+                    measured: format!(
+                        "intrinsic_h={:.1}pt, available_h={:.1}pt, overflow={:.1}pt, chars={}",
+                        intrinsic_h, effective_available_h, worst_overflow, char_count
+                    ),
                     fix_hint: format!(
                         "Shorten copy by ~{} chars, lower font_size from {:.0} to {:.0}, increase card height by {:.0}pt, or split into 2 slides.",
                         est_chars_over.max(10),
