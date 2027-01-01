@@ -3,9 +3,11 @@ mod inspect;
 mod ir;
 mod layout;
 mod linter;
+mod mcp;
 mod patch;
 mod pptx;
 mod preview;
+mod templates;
 
 use clap::{Parser, Subcommand};
 use std::fs;
@@ -28,10 +30,23 @@ struct Cli {
 enum Commands {
     /// Print concise (<800 token) IR quick reference for AI agents
     Schema,
-    /// Generate a starter demo deck YAML file
+    /// List built-in industry deck templates
+    Templates {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Generate a starter deck YAML file (supports --template arch|launch|earnings|defense|weekly|demo)
     Init {
         #[arg(default_value = "demo.yaml")]
         output: PathBuf,
+        #[arg(short, long, default_value = "demo")]
+        template: String,
+    },
+    /// Run a zero-dependency stdio MCP server for Claude Code, Cursor, Codex, and MCP clients
+    Mcp {
+        /// Optional root directory to sandbox all file reads and writes
+        #[arg(long)]
+        root: Option<PathBuf>,
     },
     /// Run deterministic layout, overflow, contrast, and balance checks
     Check {
@@ -89,12 +104,41 @@ fn main() {
         Commands::Schema => {
             print!("{}", ir::SCHEMA_GUIDE);
         }
-        Commands::Init { output } => {
-            if let Err(e) = fs::write(&output, ir::DEMO_YAML) {
+        Commands::Templates { json } => {
+            let list = templates::list_templates();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&list).unwrap());
+            } else {
+                println!("Built-in templates (use with `deckc init out.yaml --template <name>`):\n");
+                for t in list {
+                    println!("  {:10} [{:13}]  {}", t.name, t.theme, t.description);
+                }
+            }
+        }
+        Commands::Init { output, template } => {
+            let Some(tpl) = templates::get_template(&template) else {
+                eprintln!(
+                    "Unknown template '{}'. Run `deckc templates` to see available templates.",
+                    template
+                );
+                process::exit(2);
+            };
+            if let Err(e) = fs::write(&output, tpl.yaml) {
                 eprintln!("Error writing {}: {}", output.display(), e);
                 process::exit(1);
             }
-            println!("Created starter deck at {}", output.display());
+            println!(
+                "Created '{}' template deck ({}) at {}",
+                tpl.name,
+                tpl.theme,
+                output.display()
+            );
+        }
+        Commands::Mcp { root } => {
+            if let Err(e) = mcp::run_stdio(root) {
+                eprintln!("MCP server error: {}", e);
+                process::exit(1);
+            }
         }
         Commands::Check { input, json } => {
             let deck = match load_deck(&input) {
@@ -432,5 +476,160 @@ slides:
 
         let _ = fs::remove_file(&src);
         let _ = fs::remove_file(&dst);
+    }
+
+    #[test]
+    fn all_builtin_templates_pass_strict_lint_cleanly() {
+        let fonts = font::FontMetrics::load_system();
+        assert_eq!(templates::TEMPLATES.len(), 6);
+        for tpl in templates::TEMPLATES {
+            let deck: ir::DeckFile = serde_yaml::from_str(tpl.yaml)
+                .unwrap_or_else(|e| panic!("template '{}' invalid yaml: {}", tpl.name, e));
+            let laid_out = layout::layout_deck(&deck, &fonts);
+            let report = linter::lint_deck(&laid_out);
+            assert_eq!(
+                report.errors, 0,
+                "template '{}' had lint errors: {:?}",
+                tpl.name, report.diagnostics
+            );
+            assert_eq!(
+                report.warnings, 0,
+                "template '{}' had lint warnings: {:?}",
+                tpl.name, report.diagnostics
+            );
+        }
+    }
+
+    #[test]
+    fn mcp_stdio_end_to_end_and_root_sandbox() {
+        use base64::Engine as _;
+
+        let root_dir = std::env::temp_dir().join(format!(
+            "deckc_mcp_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root_dir);
+        fs::create_dir_all(&root_dir).expect("create temp root");
+        let canon_root = fs::canonicalize(&root_dir).expect("canonical root");
+
+        // 1. initialize & notification
+        let init_resp = mcp::handle_request_line(
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}"#,
+            Some(&canon_root),
+        )
+        .expect("init response");
+        let init_json: serde_json::Value = serde_json::from_str(&init_resp).unwrap();
+        assert_eq!(init_json["result"]["serverInfo"]["name"], "deckc");
+        assert_eq!(init_json["result"]["protocolVersion"], "2025-03-26");
+
+        assert!(mcp::handle_request_line(
+            r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+            Some(&canon_root),
+        )
+        .is_none());
+
+        // 2. tools/list has all 7 tools
+        let list_resp = mcp::handle_request_line(
+            r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
+            Some(&canon_root),
+        )
+        .unwrap();
+        let list_json: serde_json::Value = serde_json::from_str(&list_resp).unwrap();
+        let tools = list_json["result"]["tools"].as_array().unwrap();
+        assert_eq!(tools.len(), 7);
+
+        // 3. deck_template + deck_build with inline preview image
+        let build_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "deck_build",
+                "arguments": {
+                    "yaml": templates::ARCH_TEMPLATE,
+                    "output_path": "arch.pptx",
+                    "return_preview_image": true
+                }
+            }
+        });
+        let build_resp = mcp::handle_request_line(&build_req.to_string(), Some(&canon_root)).unwrap();
+        let build_json: serde_json::Value = serde_json::from_str(&build_resp).unwrap();
+        assert_eq!(build_json["result"]["isError"], false);
+        let content = build_json["result"]["content"].as_array().unwrap();
+        assert_eq!(content.len(), 2);
+        assert_eq!(content[1]["type"], "image");
+        assert_eq!(content[1]["mimeType"], "image/png");
+        let png_bytes = base64::engine::general_purpose::STANDARD
+            .decode(content[1]["data"].as_str().unwrap())
+            .expect("valid base64");
+        assert_eq!(&png_bytes[..4], b"\x89PNG");
+        assert!(canon_root.join("arch.pptx").is_file());
+
+        // 4. deck_patch (inline rules) + deck_diff
+        let patch_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "deck_patch",
+                "arguments": {
+                    "input_path": "arch.pptx",
+                    "output_path": "arch_v2.pptx",
+                    "replace": [{"slide": 1, "find": "RFC-042", "to": "RFC-043"}]
+                }
+            }
+        });
+        let patch_resp = mcp::handle_request_line(&patch_req.to_string(), Some(&canon_root)).unwrap();
+        let patch_json: serde_json::Value = serde_json::from_str(&patch_resp).unwrap();
+        assert_eq!(patch_json["result"]["isError"], false);
+
+        let diff_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "deck_diff",
+                "arguments": {"from_path": "arch.pptx", "to_path": "arch_v2.pptx"}
+            }
+        });
+        let diff_resp = mcp::handle_request_line(&diff_req.to_string(), Some(&canon_root)).unwrap();
+        assert!(diff_resp.contains("RFC-043"));
+
+        // 5. Security: reject path traversal outside --root
+        let esc_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "deck_build",
+                "arguments": {
+                    "yaml": templates::ARCH_TEMPLATE,
+                    "output_path": "../escape.pptx"
+                }
+            }
+        });
+        let esc_resp = mcp::handle_request_line(&esc_req.to_string(), Some(&canon_root)).unwrap();
+        let esc_json: serde_json::Value = serde_json::from_str(&esc_resp).unwrap();
+        assert_eq!(esc_json["result"]["isError"], true);
+
+        // 6. Safety: reject in-place overwrite on deck_patch
+        let same_req = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/call",
+            "params": {
+                "name": "deck_patch",
+                "arguments": {
+                    "input_path": "arch.pptx",
+                    "output_path": "arch.pptx",
+                    "replace": [{"find": "RFC-042", "to": "RFC-043"}]
+                }
+            }
+        });
+        let same_resp = mcp::handle_request_line(&same_req.to_string(), Some(&canon_root)).unwrap();
+        let same_json: serde_json::Value = serde_json::from_str(&same_resp).unwrap();
+        assert_eq!(same_json["result"]["isError"], true);
+
+        let _ = fs::remove_dir_all(&root_dir);
     }
 }

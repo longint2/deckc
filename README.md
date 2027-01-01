@@ -7,8 +7,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **[Interactive Live Demo ↗](https://longint2.github.io/deckc/)** · [Rust Architecture Walkthrough](https://longint2.github.io/deckc/architecture.html)
 
-> **2.3 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero LibreOffice.**  
-> Compile concise declarative YAML into **100% native editable `.pptx`** in ~5 ms — with deterministic layout linting (`fix_hint` included), 1-image full-deck visual QA grids, and lossless `.pptx` `inspect` / `patch` / `diff`.
+> **2.4 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero LibreOffice.**  
+> Compile concise declarative YAML into **100% native editable `.pptx`** in ~7 ms — with deterministic layout linting (`fix_hint` included), 5 built-in multi-theme templates, 1-image full-deck visual QA grids, lossless `.pptx` `inspect` / `patch` / `diff`, and a **built-in stdio MCP server** (`deckc mcp --root`).
 
 ![deckc closed-loop lint, build, preview, and patch/diff demo](assets/demo.gif)
 
@@ -45,6 +45,52 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ---
 
+## 5 Built-in Industry Templates Across 3 Themes
+
+Start from production-ready decks spanning `obsidian-dark`, `swiss-light`, and `editorial` — every template passes `deckc check --strict` with 0 errors and 0 warnings:
+
+![deckc v0.4 5 built-in industry templates across obsidian-dark, swiss-light, and editorial themes](assets/templates_gallery.png)
+
+```bash
+deckc templates                          # List all built-in templates & themes
+deckc init q4.yaml --template earnings   # swiss-light quarterly financial review
+deckc init rfc.yaml --template arch      # obsidian-dark system architecture RFC
+deckc init talk.yaml --template defense  # editorial academic/thesis defense
+deckc init ship.yaml --template launch   # obsidian-dark product launch keynote
+deckc init sync.yaml --template weekly   # swiss-light engineering sprint weekly
+```
+
+---
+
+## Connect Your AI Agent (Built-in MCP Server)
+
+`deckc v0.4.0` ships a **zero-dependency stdio JSON-RPC 2.0 MCP server** inside the same 2.4 MB binary. Add it to Claude Code, Cursor, Codex, or Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "deckc": {
+      "command": "deckc",
+      "args": ["mcp", "--root", "/path/to/project"]
+    }
+  }
+}
+```
+
+`--root` sandboxes all file reads and writes inside your project directory (blocking `..` traversal and symlink escapes).
+
+| MCP Tool | What it does |
+| :--- | :--- |
+| `deck_schema` | Returns the `<800`-token YAML IR reference and built-in template catalog |
+| `deck_template` | Returns starter YAML for `arch`, `launch`, `earnings`, `defense`, `weekly`, or `demo` |
+| `deck_check` | Runs all 8 deterministic lint rules on inline YAML or a file, returning `measured` + `fix_hint` |
+| `deck_build` | Compiles native `.pptx` (`strict: true` by default) and can return the 1-image QA grid directly as an MCP `image` block (`return_preview_image: true`) |
+| `deck_inspect` | Reverse-summarizes any existing `.pptx` into structured JSON |
+| `deck_patch` | Losslessly replaces text in an existing `.pptx` while refusing in-place overwrites |
+| `deck_diff` | Computes a Git-style slide-by-slide diff between two `.pptx` files |
+
+---
+
 ## Reproducible Benchmarks (Apple M3 Pro)
 
 Reproduce all `deckc` numbers locally (stdlib Python 3 only, no extra packages):
@@ -54,29 +100,30 @@ cargo build --release
 python3 bench/run_bench.py
 ```
 
-### End-to-end `deckc v0.3.0` CLI timings (includes OS subprocess startup)
+### End-to-end `deckc v0.4.0` CLI timings (includes OS subprocess startup)
 
-Binary size: **2.30 MB** (`2,415,600` bytes, macOS arm64, `opt-level = "z"`, LTO + stripped).
+Binary size: **2.40 MB** (`2,515,312` bytes, macOS arm64, `opt-level = "z"`, LTO + stripped — includes CLI, 6 templates, `resvg` renderer, and stdio MCP server).
 
 | Operation | Input | Median (ms) | p95 (ms) |
 | :--- | :--- | ---: | ---: |
-| `check` (4 slides, 0 errors) | `examples/demo.yaml` | **7.64** | 8.96 |
-| `check` (catches `E001`/`E003`) | `examples/bad_deck.yaml` | **5.87** | 6.87 |
-| `build` PPTX only (4 slides) | `examples/demo.yaml` | **9.48** *(5.1 ms in-process)* | 10.50 |
-| `build` PPTX only (6 slides + PNG embed) | `examples/v02_showcase.yaml` | **13.44** *(8.0 ms in-process)* | 14.65 |
-| `build` PPTX + PNG QA grid (4 slides) | `examples/demo.yaml --preview` | **427.80** *(system font scan + `resvg`)* | 472.32 |
-| `inspect` existing `.pptx` (6 slides) | `showcase.pptx` | **4.62** *(2.3 ms in-process)* | 4.91 |
-| `patch` existing `.pptx` (lossless XML) | `examples/patch_demo.yaml` | **10.15** | 11.67 |
-| `diff` two `.pptx` decks (6 slides) | `showcase.pptx` vs `patched.pptx` | **7.14** | 9.97 |
+| `check` (4 slides, 0 errors) | `examples/demo.yaml` | **6.10** | 6.60 |
+| `check` (catches `E001`/`E003`) | `examples/bad_deck.yaml` | **5.37** | 5.99 |
+| `build` PPTX only (4 slides) | `examples/demo.yaml` | **7.06** | 7.75 |
+| `build` PPTX only (6 slides + PNG embed) | `examples/v02_showcase.yaml` | **12.13** | 12.98 |
+| `build` PPTX + PNG QA grid (4 slides) | `examples/demo.yaml --preview` | **387.63** *(font scan + `resvg`)* | 429.39 |
+| `inspect` existing `.pptx` (6 slides) | `showcase.pptx` | **5.23** | 5.40 |
+| `patch` existing `.pptx` (lossless XML) | `examples/patch_demo.yaml` | **11.09** | 13.34 |
+| `diff` two `.pptx` decks (6 slides) | `showcase.pptx` vs `patched.pptx` | **8.11** | 9.00 |
 
 ### Architecture comparison vs. legacy headless stacks
 
 | Metric | Slidev / Marp + Chromium | LibreOffice Headless | `python-pptx` | **`deckc` (Rust)** |
 | :--- | :---: | :---: | :---: | :---: |
-| **Runtime Footprint** | ~520 MB | ~410 MB | ~85 MB | **2.30 MB single binary** |
-| **PPTX Build (4–6 slides)** | ~2–3 s *(browser boot)* | ~1.5–2 s | ~300 ms *(Python startup)* | **~9–13 ms CLI (~5–8 ms in-proc)** |
+| **Runtime Footprint** | ~520 MB | ~410 MB | ~85 MB | **2.40 MB single binary** |
+| **PPTX Build (4–6 slides)** | ~2–3 s *(browser boot)* | ~1.5–2 s | ~300 ms *(Python startup)* | **~7–12 ms CLI** |
 | **Deterministic Layout Lint** | None | None | None | **8 rules + `fix_hint`** |
 | **Native Editable PPTX** | Mostly raster | Partial | Yes | **100% Native OOXML** |
+| **Agent Integration** | External wrappers | None | Custom scripts | **Built-in MCP Server + Skill** |
 | **Existing `.pptx` Tooling** | None | None | Manual XML | **`inspect` / `patch` / `diff`** |
 
 ---

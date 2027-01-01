@@ -1,8 +1,8 @@
 [package]
 name = "deckc"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
-description = "Agent-native headless PPT compiler with deterministic layout linting and native PPTX/preview output"
+description = "Agent-native headless PPT compiler with deterministic layout linting, native PPTX/preview output, and built-in MCP server"
 license = "MIT"
 readme = "README.md"
 homepage = "https://longint2.github.io/deckc/"

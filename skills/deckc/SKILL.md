@@ -28,17 +28,18 @@ If `deckc` is not installed, ask the user before installing. Supported installat
   cd deckc && cargo build --release --locked
   ```
 
-> **Note:** Prebuilt `v0.3.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `init`, `check`, `build`, `inspect`, `patch`, and `diff`.
+> **Note:** Prebuilt `v0.4.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `check`, `build`, `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`).
 
 ## Core Workflow: Creating a New Deck
 
 Always follow the closed-loop **Schema -> Author -> Check -> Fix -> Build + Preview** cycle:
 
-1. **Load the compact (<800-token) IR reference** (or scaffold a starter file):
+1. **Load the compact (<800-token) IR reference** (or scaffold from one of 6 built-in industry templates):
    ```bash
    deckc schema
-   # Optional starter template:
-   deckc init deck.yaml
+   deckc templates
+   # Starter template (demo, arch, launch, earnings, defense, weekly):
+   deckc init deck.yaml --template arch
    ```
 
 2. **Write `deck.yaml`** using orthogonal layout primitives:

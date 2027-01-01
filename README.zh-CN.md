@@ -7,8 +7,8 @@
 
 [English](README.md) · **简体中文** · **[在线交互式演示 ↗](https://longint2.github.io/deckc/)** · [Rust 架构实现实录 (EN)](https://longint2.github.io/deckc/architecture.html)
 
-> **2.3 MB 单体 Rust 可执行文件。无需 Chromium、无需 Node、无需 Python、无需 LibreOffice。**  
-> 在约 5 ms 内将简洁的声明式 YAML 编译为 **100% 原生可编辑的 `.pptx`** —— 内置确定性排版 Lint（附带 `fix_hint`）、单图整套幻灯片视觉 QA 网格预览，以及现有 `.pptx` 的反向解析、无损补丁与结构化 Diff。
+> **2.4 MB 单体 Rust 可执行文件。无需 Chromium、无需 Node、无需 Python、无需 LibreOffice。**  
+> 在约 7 ms 内将简洁的声明式 YAML 编译为 **100% 原生可编辑的 `.pptx`** —— 内置确定性排版 Lint（附带 `fix_hint`）、5 套多主题行业模板、单图整套幻灯片视觉 QA 网格预览、存量 `.pptx` 反向解析/无损补丁/Diff，以及**内置零依赖 stdio MCP Server**（`deckc mcp --root`）。
 
 ![deckc 确定性 Lint、编译预览与无损 Patch/Diff 闭环演示](assets/demo.gif)
 
@@ -45,6 +45,52 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ---
 
+## 5 套内置行业模板（覆盖全部 3 套主题）
+
+覆盖 `obsidian-dark`、`swiss-light` 与 `editorial` 三套主题，所有模板均已通过 `deckc check --strict`（0 errors、0 warnings）：
+
+![deckc v0.4 5 套内置多主题行业模板成品展示](assets/templates_gallery.png)
+
+```bash
+deckc templates                          # 查看所有内置模板与主题
+deckc init q4.yaml --template earnings   # swiss-light 季度经营与财报复盘
+deckc init rfc.yaml --template arch      # obsidian-dark 系统架构评审 / RFC
+deckc init talk.yaml --template defense  # editorial 学术论文 / 毕业答辩
+deckc init ship.yaml --template launch   # obsidian-dark 产品发布会主视觉
+deckc init sync.yaml --template weekly   # swiss-light 研发周报与迭代复盘
+```
+
+---
+
+## 一行接入 AI Agent（内置零依赖 MCP Server）
+
+`deckc v0.4.0` 在同一个 2.4 MB 二进制里直接内置了标准 **stdio JSON-RPC 2.0 MCP Server**，无需 Node/Python 运行时即可接入 Claude Code、Cursor、Codex 或 Claude Desktop：
+
+```json
+{
+  "mcpServers": {
+    "deckc": {
+      "command": "deckc",
+      "args": ["mcp", "--root", "/path/to/project"]
+    }
+  }
+}
+```
+
+`--root` 会将所有文件读写限制在项目目录沙箱内（拦截 `..` 路径穿越与软链接逃逸）。
+
+| MCP 工具 | 说明 |
+| :--- | :--- |
+| `deck_schema` | 返回 `<800` Token 的 YAML IR 速查表与内置模板清单 |
+| `deck_template` | 返回 `arch`、`launch`、`earnings`、`defense`、`weekly` 或 `demo` 起步模板 |
+| `deck_check` | 对内联 YAML 或文件执行 8 条确定性 Lint，输出精确测量值与 `fix_hint` |
+| `deck_build` | 编译原生 `.pptx`（默认 `strict: true`），支持 `return_preview_image: true` 在响应中直接返回 1 图 QA 网格 PNG |
+| `deck_inspect` | 反向解析任意存量 `.pptx` 为结构化 JSON |
+| `deck_patch` | 无损替换存量 `.pptx` 文本（强制拦截原地覆写输入文件） |
+| `deck_diff` | 输出两份 `.pptx` 的逐页 Git 风格结构化差异 |
+
+---
+
 ## 可复现性能基准（Apple M3 Pro）
 
 使用仓库内置的标准库脚本即可在本机复现所有 `deckc` 数据（无需额外依赖）：
@@ -54,29 +100,30 @@ cargo build --release
 python3 bench/run_bench.py
 ```
 
-### `deckc v0.3.0` 端到端 CLI 耗时（含操作系统进程启动开销）
+### `deckc v0.4.0` 端到端 CLI 耗时（含操作系统进程启动开销）
 
-单文件二进制体积：**2.30 MB**（`2,415,600` 字节，macOS arm64，`opt-level = "z"`，LTO + strip）。
+单文件二进制体积：**2.40 MB**（`2,515,312` 字节，macOS arm64，`opt-level = "z"`，LTO + strip，已含 CLI、6 套模板、`resvg` 渲染器与内置 MCP Server）。
 
 | 操作 | 输入 | 中位数 (ms) | p95 (ms) |
 | :--- | :--- | ---: | ---: |
-| `check`（4 页，0 错误） | `examples/demo.yaml` | **7.64** | 8.96 |
-| `check`（拦截 `E001`/`E003`） | `examples/bad_deck.yaml` | **5.87** | 6.87 |
-| `build` 仅生成 PPTX（4 页） | `examples/demo.yaml` | **9.48** *(进程内 5.1 ms)* | 10.50 |
-| `build` 仅生成 PPTX（6 页 + 嵌入 PNG） | `examples/v02_showcase.yaml` | **13.44** *(进程内 8.0 ms)* | 14.65 |
-| `build` PPTX + PNG 视觉网格（4 页） | `examples/demo.yaml --preview` | **427.80** *(含系统字体加载与 `resvg` 栅格化)* | 472.32 |
-| `inspect` 反向解析现有 `.pptx`（6 页） | `showcase.pptx` | **4.62** *(进程内 2.3 ms)* | 4.91 |
-| `patch` 无损 XML 补丁 | `examples/patch_demo.yaml` | **10.15** | 11.67 |
-| `diff` 两份 `.pptx` 对比（6 页） | `showcase.pptx` vs `patched.pptx` | **7.14** | 9.97 |
+| `check`（4 页，0 错误） | `examples/demo.yaml` | **6.10** | 6.60 |
+| `check`（拦截 `E001`/`E003`） | `examples/bad_deck.yaml` | **5.37** | 5.99 |
+| `build` 仅生成 PPTX（4 页） | `examples/demo.yaml` | **7.06** | 7.75 |
+| `build` 仅生成 PPTX（6 页 + 嵌入 PNG） | `examples/v02_showcase.yaml` | **12.13** | 12.98 |
+| `build` PPTX + PNG 视觉网格（4 页） | `examples/demo.yaml --preview` | **387.63** *(含字体加载与 `resvg`)* | 429.39 |
+| `inspect` 反向解析现有 `.pptx`（6 页） | `showcase.pptx` | **5.23** | 5.40 |
+| `patch` 无损 XML 补丁 | `examples/patch_demo.yaml` | **11.09** | 13.34 |
+| `diff` 两份 `.pptx` 对比（6 页） | `showcase.pptx` vs `patched.pptx` | **8.11** | 9.00 |
 
 ### 与传统无头方案的架构对比
 
 | 指标 | Slidev / Marp + Chromium | LibreOffice Headless | `python-pptx` | **`deckc` (Rust)** |
 | :--- | :---: | :---: | :---: | :---: |
-| **运行时体积** | ~520 MB | ~410 MB | ~85 MB | **2.30 MB 单文件二进制** |
-| **PPTX 构建（4–6 页）** | ~2–3 s *(含浏览器启动)* | ~1.5–2 s | ~300 ms *(含 Python 启动)* | **~9–13 ms CLI（进程内 ~5–8 ms）** |
+| **运行时体积** | ~520 MB | ~410 MB | ~85 MB | **2.40 MB 单文件二进制** |
+| **PPTX 构建（4–6 页）** | ~2–3 s *(含浏览器启动)* | ~1.5–2 s | ~300 ms *(含 Python 启动)* | **~7–12 ms CLI** |
 | **确定性排版 Lint** | 无 | 无 | 无 | **8 条规则 + `fix_hint`** |
 | **原生可编辑 PPTX** | 多为栅格图 | 部分支持 | 支持 | **100% 原生 OOXML** |
+| **Agent 原生集成** | 外部包装 | 无 | 手写脚本 | **内置 MCP Server + Skill** |
 | **存量 `.pptx` 工具链** | 无 | 无 | 需手动解析 XML | **`inspect` / `patch` / `diff`** |
 
 ---

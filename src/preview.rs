@@ -13,7 +13,7 @@ fn svg_escape(s: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-pub fn render_grid_png(deck: &LayoutDeck, out_path: &Path, font_path: Option<&str>) -> Result<(), String> {
+pub fn render_grid_png_bytes(deck: &LayoutDeck, font_path: Option<&str>) -> Result<Vec<u8>, String> {
     let svg = build_grid_svg(deck);
 
     let mut opt = usvg::Options::default();
@@ -42,7 +42,13 @@ pub fn render_grid_png(deck: &LayoutDeck, out_path: &Path, font_path: Option<&st
 
     resvg::render(&tree, tiny_skia::Transform::identity(), &mut pixmap.as_mut());
     pixmap
-        .save_png(out_path)
+        .encode_png()
+        .map_err(|e| format!("Failed to encode preview PNG: {}", e))
+}
+
+pub fn render_grid_png(deck: &LayoutDeck, out_path: &Path, font_path: Option<&str>) -> Result<(), String> {
+    let bytes = render_grid_png_bytes(deck, font_path)?;
+    fs::write(out_path, bytes)
         .map_err(|e| format!("Failed to save {}: {}", out_path.display(), e))?;
     Ok(())
 }

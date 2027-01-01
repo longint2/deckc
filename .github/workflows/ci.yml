@@ -19,11 +19,13 @@ jobs:
         run: cargo test --verbose
       - name: Build release binary
         run: cargo build --release
-      - name: Smoke test CLI
+      - name: Smoke test CLI & MCP
         run: |
           ./target/release/deckc schema > /dev/null
+          ./target/release/deckc templates --json > /dev/null
           ./target/release/deckc check examples/demo.yaml
           ./target/release/deckc build examples/v02_showcase.yaml -o /tmp/smoke.pptx
           ./target/release/deckc inspect /tmp/smoke.pptx --json > /dev/null
           ./target/release/deckc patch /tmp/smoke.pptx --ops examples/patch_demo.yaml -o /tmp/smoke_patched.pptx
           ./target/release/deckc diff /tmp/smoke.pptx /tmp/smoke_patched.pptx --json > /dev/null
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n' | ./target/release/deckc mcp --root /tmp | grep -q '"deck_build"'
