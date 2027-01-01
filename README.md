@@ -4,6 +4,8 @@
 [![Release](https://img.shields.io/github/v/release/longint2/deckc?style=flat-square&color=10B981)](https://github.com/longint2/deckc/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_Playground-38BDF8?style=flat-square)](https://longint2.github.io/deckc/)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-longint2-deckc-43aa3748/badge.svg)](https://www.tensorblock.co/mcp/servers/github-longint2-deckc-43aa3748)
+
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **[Interactive Live Demo ↗](https://longint2.github.io/deckc/)** · [Rust Architecture Walkthrough](https://longint2.github.io/deckc/architecture.html)
 
