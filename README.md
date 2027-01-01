@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_Playground-38BDF8?style=flat-square)](https://longint2.github.io/deckc/)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · **[Interactive Live Demo ↗](https://longint2.github.io/deckc/)**
+[English](README.md) · [简体中文](README.zh-CN.md) · **[Interactive Live Demo ↗](https://longint2.github.io/deckc/)** · [Rust Architecture Walkthrough](https://longint2.github.io/deckc/architecture.html)
 
 > **2.3 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero LibreOffice.**  
 > Compile concise declarative YAML into **100% native editable `.pptx`** in ~5 ms — with deterministic layout linting (`fix_hint` included), 1-image full-deck visual QA grids, and lossless `.pptx` `inspect` / `patch` / `diff`.

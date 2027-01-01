@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Building a 2.3 MB Headless PPTX Compiler in Rust with Taffy, ab_glyph, and roxmltree — deckc</title>
+<meta name="description" content="A Rust engineering walkthrough of deckc: computing slide layouts with taffy, measuring CJK/Latin glyphs with ab_glyph, catching overflow and WCAG contrast errors deterministically, emitting native OOXML .pptx, and shrinking the binary to 2.30 MB." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0F19'/%3E%3Crect x='5' y='7' width='22' height='14' rx='2.5' fill='none' stroke='%2338BDF8' stroke-width='2.2'/%3E%3Crect x='9' y='11' width='6' height='6' rx='1' fill='%23818CF8'/%3E%3Cpath d='M18 12h6M18 16h4M10 25h12' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+:root {
+  --bg: #0B0F19;
+  --surface: #131C2E;
+  --surface-2: #19243A;
+  --border: #25334D;
+  --text: #F8FAFC;
+  --text-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --accent: #38BDF8;
+  --accent-bg: rgba(56, 189, 248, 0.12);
+  --indigo: #818CF8;
+  --green: #34D399;
+  --green-bg: rgba(52, 211, 153, 0.12);
+  --amber: #FBBF24;
+  --red: #F87171;
+  --code-bg: #090D16;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+[data-theme="light"] {
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #F1F5F9;
+  --border: #CBD5E1;
+  --text: #0F172A;
+  --text-soft: #334155;
+  --muted: #475569;
+  --accent: #2563EB;
+  --accent-bg: rgba(37, 99, 235, 0.09);
+  --indigo: #4F46E5;
+  --green: #059669;
+  --green-bg: rgba(5, 150, 105, 0.10);
+  --amber: #B45309;
+  --red: #DC2626;
+  --code-bg: #F1F5F9;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: var(--font-mono); }
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+.nav {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 22px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+.btn-ghost {
+  background: var(--surface);
+  color: var(--text-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn-ghost:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  text-decoration: none;
+}
+
+article {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 44px 22px 84px;
+}
+.eyebrow {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+h1 {
+  font-size: clamp(28px, 4.4vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0 0 14px;
+}
+.meta {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+.lead {
+  font-size: 18px;
+  color: var(--text-soft);
+  margin: 0 0 28px;
+}
+
+h2 {
+  font-size: 23px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin: 44px 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+h3 {
+  font-size: 17px;
+  margin: 24px 0 10px;
+  color: var(--text);
+}
+p { margin: 0 0 16px; color: var(--text-soft); }
+ul, ol { margin: 0 0 18px; padding-left: 22px; color: var(--text-soft); }
+li { margin-bottom: 8px; }
+strong { color: var(--text); }
+
+p code, li code, td code {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 0.88em;
+  color: var(--text);
+}
+
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 16px 0 22px;
+  color: var(--text);
+}
+.code-label {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: -10px;
+}
+
+.callout {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 20px 0 24px;
+}
+.callout.warn {
+  border-left-color: var(--amber);
+}
+.callout p:last-child { margin-bottom: 0; }
+
+.pipeline {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 22px 0 26px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-x: auto;
+  color: var(--text);
+}
+.pipeline .accent { color: var(--accent); font-weight: 600; }
+.pipeline .green { color: var(--green); font-weight: 600; }
+.pipeline .muted { color: var(--muted); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 18px 0 24px;
+  font-size: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+th, td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+th {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+}
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); }
+
+.toc {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 24px 0 32px;
+}
+.toc-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.toc ol { margin: 0; font-size: 14.5px; }
+.toc li { margin-bottom: 5px; }
+
+.showcase-img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin: 14px 0 8px;
+  display: block;
+}
+.caption {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.cta-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-top: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.cta-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-primary {
+  background: var(--accent);
+  color: #06101C;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.btn-primary:hover { text-decoration: none; opacity: 0.92; }
+
+footer {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 22px 48px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13.5px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+</style>
+</head>
+<body>
+<header>
+  <nav class="nav">
+    <a class="brand" href="./">
+      <span>deckc</span>
+      <span style="color:var(--muted);font-weight:400;font-size:13px;">/ architecture walkthrough</span>
+    </a>
+    <div class="nav-links">
+      <a href="./">Live Playground</a>
+      <a href="https://github.com/longint2/deckc" target="_blank" rel="noopener">GitHub</a>
+      <button class="btn-ghost" id="themeBtn" type="button">Light</button>
+    </div>
+  </nav>
+</header>
+
+<article>
+  <span class="eyebrow">Rust Engineering Walkthrough · deckc v0.3.0</span>
+  <h1>Building a 2.3 MB Headless PPTX Compiler in Rust with <code>taffy</code>, <code>ab_glyph</code>, and <code>roxmltree</code></h1>
+  <div class="meta">
+    <span>By <a href="https://github.com/longint2">@longint2</a></span>
+    <span>January 1, 2027</span>
+    <span>Source: <a href="https://github.com/longint2/deckc">github.com/longint2/deckc</a> (MIT)</span>
+  </div>
+
+  <p class="lead">
+    When automated workflows or AI coding agents generate PowerPoint decks, they usually either spin up headless Chromium (~500 MB) and export static raster screenshots, or write imperative <code>python-pptx</code> scripts with hand-guessed coordinates that silently clip text and break contrast. This walkthrough covers how <strong>deckc</strong> models slide generation as a single-binary Rust compiler — from declarative YAML IR to Flexbox/Grid layout, glyph-level overflow linting, native OOXML emission, and lossless archive patching in 2.30 MB.
+  </p>
+
+  <nav class="toc" aria-label="Table of contents">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#pipeline">Compiler Pipeline Overview</a></li>
+      <li><a href="#taffy">Flexbox &amp; Grid Layout with <code>taffy</code></a></li>
+      <li><a href="#fonts">CJK/Latin Wrapping &amp; Glyph Metrics with <code>ab_glyph</code></a></li>
+      <li><a href="#linter">Deterministic Linting and Constraining Bounds</a></li>
+      <li><a href="#ooxml">Emitting Native OOXML Directly into a ZIP Archive</a></li>
+      <li><a href="#patch">Lossless <code>patch</code> and Structural <code>diff</code> with <code>roxmltree</code></a></li>
+      <li><a href="#size-bench">Shrinking the Binary to 2.30 MB &amp; Reproducible Benchmarks</a></li>
+      <li><a href="#tradeoffs">Honest Trade-offs &amp; Current Limitations</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="pipeline">1. Compiler Pipeline Overview</h2>
+  <p>
+    Most presentation tools treat layout as an interactive GUI task. If you invert the problem and treat a deck like source code, every stage becomes pure data transformation with deterministic diagnostics:
+  </p>
+
+  <div class="pipeline">
+<span class="accent">deck.yaml</span> <span class="muted">(declarative IR, &lt;800-token schema)</span>
+   │  serde_yaml
+   ▼
+<span class="accent">FontMetrics::load_system()</span> <span class="muted">(ab_glyph advance widths + CJK fallback)</span>
+   │
+   ▼
+<span class="accent">layout::layout_deck()</span> <span class="muted">(taffy 0.7 Flexbox/Grid → concrete RectBox + node_path)</span>
+   │
+   ▼
+<span class="accent">linter::lint_deck()</span> <span class="muted">(8 deterministic rules → exit 1 + exact measured + fix_hint)</span>
+   │  <span class="green">0 errors</span>
+   ├──► <span class="green">pptx::write_pptx()</span>   <span class="muted">(points → EMUs, 21 OOXML parts via zip::ZipWriter)</span>
+   └──► <span class="green">preview::render()</span>    <span class="muted">(optional SVG → resvg 0.44 single-image QA grid)</span>
+  </div>
+
+  <p>
+    Notice what is <em>not</em> in this pipeline: no embedded browser engine, no Python runtime, no LibreOffice subprocess, and no rasterized text inside the <code>.pptx</code>. Every heading, bullet, table cell, chart bar, flow box, and image is emitted as a native DrawingML object editable in PowerPoint, Keynote, or LibreOffice Impress.
+  </p>
+
+  <h2 id="taffy">2. Flexbox &amp; Grid Layout with <code>taffy</code></h2>
+  <p>
+    Rather than asking callers to compute absolute coordinates in points, <code>deckc</code> maps each slide container (<code>hero</code>, <code>stack</code>, <code>row</code>, <code>col</code>, <code>grid</code>) onto a fresh <code>taffy::TaffyTree&lt;()&gt;</code> in <code>src/layout.rs</code>.
+  </p>
+  <p>
+    The core trick is a two-step intrinsic height estimate before Taffy solves the tree: we first approximate the column width (<code>approx_child_w</code>), measure wrapped text heights for each leaf node, attach either an explicit user height (such as <code>card.height: 110</code>) or the measured intrinsic height to the Taffy <code>Style</code>, and let Taffy compute the exact bounding box for every child:
+  </p>
+
+  <span class="code-label">src/layout.rs</span>
+<pre><code>let mut taffy: TaffyTree&lt;()&gt; = TaffyTree::new();
+let mut child_ids = Vec::with_capacity(children.len());
+
+let col_count = match layout_kind {
+    "grid" =&gt; cols.max(1),
+    "row"  =&gt; children.len().max(1),
+    _      =&gt; 1,
+};
+
+let approx_child_w = if col_count &gt; 1 {
+    ((container.w - gap * (col_count as f32 - 1.0)) / col_count as f32).max(40.0)
+} else {
+    container.w
+};
+
+for child in children {
+    let est_h = estimate_node_height(child, approx_child_w, is_hero, theme, fonts);
+    let style = Style {
+        size: Size {
+            width: if layout_kind == "grid" { Dimension::Auto } else { Dimension::Percent(1.0) },
+            height: Dimension::Length(explicit_node_height(child).unwrap_or(est_h)),
+        },
+        ..Default::default()
+    };
+    child_ids.push(taffy.new_leaf(style).unwrap());
+}
+
+let root_style = Style {
+    display: Display::Grid,
+    grid_template_columns: vec![fr(1.0_f32); col_count],
+    gap: Size {
+        width: LengthPercentage::Length(gap),
+        height: LengthPercentage::Length(gap),
+    },
+    size: Size {
+        width: Dimension::Length(container.w),
+        height: Dimension::Auto,
+    },
+    ..Default::default()
+};</code></pre>
+
+  <p>
+    During tree traversal we also emit a stable, dot-delimited <code>node_path</code> on every flattened <code>LayoutElement</code> — for example <code>bad1.card[0].bullets[0]</code>. That path ties layout boxes directly back to the YAML source, which turns out to be essential for two downstream features: checking child elements against their parent card bounds, and reporting machine-actionable linter errors.
+  </p>
+
+  <h2 id="fonts">3. CJK/Latin Wrapping &amp; Glyph Metrics with <code>ab_glyph</code></h2>
+  <p>
+    A common failure mode in headless slide generators is estimating line wraps with fixed character counts (<code>chars / 40</code>). Wide uppercase letters, narrow punctuation, and CJK ideographs break naive character counts immediately.
+  </p>
+  <p>
+    In <code>src/font.rs</code>, <code>FontMetrics::load_system()</code> probes common system sans-serif TrueType fonts (macOS Arial / Arial Unicode, Linux DejaVuSans, Windows Arial) and parses the first hit into an <code>ab_glyph::FontVec</code>. When a glyph exists in the loaded font, we query its real scaled horizontal advance; for missing CJK glyphs or fontless headless containers, we fall back to Unicode block width classes:
+  </p>
+
+  <span class="code-label">src/font.rs</span>
+<pre><code>pub fn char_width_pt(&amp;self, ch: char, font_size_pt: f32) -&gt; f32 {
+    if let Some(ref font) = self.font {
+        let scale = PxScale::from(font_size_pt);
+        let scaled = font.as_scaled(scale);
+        let glyph_id = font.glyph_id(ch);
+        if glyph_id.0 != 0 {
+            let adv = scaled.h_advance(glyph_id);
+            if adv &gt; 0.0 {
+                return adv;
+            }
+        }
+    }
+    if is_wide_char(ch) {
+        font_size_pt * 1.0
+    } else if ch.is_whitespace() {
+        font_size_pt * 0.28
+    } else if ch.is_ascii_uppercase() {
+        font_size_pt * 0.64
+    } else if ch.is_ascii_digit() {
+        font_size_pt * 0.56
+    } else {
+        font_size_pt * 0.52
+    }
+}</code></pre>
+
+  <p>
+    Two pragmatic details made wrapping resilient across viewers:
+  </p>
+  <ul>
+    <li><strong>Mixed-script tokenization</strong>: <code>tokenize_for_wrap()</code> keeps Latin words grouped by whitespace so English words never split mid-word, while emitting each wide CJK character as its own wrap token so Chinese/Japanese lines break cleanly at any character boundary.</li>
+    <li><strong>0.90 safety factor</strong>: <code>measure_wrapped()</code> multiplies available width by <code>0.90</code> before wrapping. Because PowerPoint (DirectWrite), Keynote (CoreText), and Linux viewers substitute slightly different system fonts, that 10% horizontal margin ensures a deck that passes <code>deckc check</code> will not wrap onto an unexpected extra line when opened in Office.</li>
+  </ul>
+
+  <h2 id="linter">4. Deterministic Linting and Constraining Bounds</h2>
+  <p>
+    Once <code>layout_deck()</code> produces concrete <code>RectBox</code> geometry and each text element's <code>intrinsic_h</code>, <code>src/linter.rs</code> runs 8 deterministic rules: text overflow (<code>E001</code>), pairwise bounding-box overlap (<code>E002</code>), WCAG 2.1 contrast ratio (<code>E003</code>), chart series integrity (<code>E004</code>), missing image assets (<code>E005</code>), plus warnings for high slide density (<code>W001</code>), visual centroid imbalance (<code>W002</code>), and sub-12pt text (<code>W003</code>).
+  </p>
+  <p>
+    One subtle bug we ran into while hardening <code>E001_TEXT_OVERFLOW</code> is worth highlighting. When a bullet list sits inside a fixed-height card (say <code>height: 110</code>), Taffy still records the text element's intrinsic rectangle height, while the <em>actual</em> overflow comes from comparing <code>el.rect.y + intrinsic_h</code> against the enclosing card's bottom margin (<code>card_rect.bottom() - 12.0</code>). Early on, our diagnostic reported the right overflow delta in <code>message</code>, but mistakenly printed raw <code>el.rect.h</code> as <code>available_h</code> in <code>measured</code>. Tracking the minimum available height across all three bounds (element box, slide safe bottom, and any enclosing card whose <code>card_path</code> prefixes <code>el.path</code>) fixed the telemetry so the numbers always reconcile:
+  </p>
+
+  <span class="code-label">src/linter.rs</span>
+<pre><code>let box_overflow = intrinsic_h - el.rect.h;
+let slide_available_h = (safe_bottom - el.rect.y).max(0.0);
+let slide_overflow = (el.rect.y + intrinsic_h) - safe_bottom;
+
+let mut card_overflow = 0.0_f32;
+let mut card_available_h = f32::INFINITY;
+for (card_path, card_rect) in &amp;cards {
+    if el.path.starts_with(card_path) &amp;&amp; el.path.len() &gt; card_path.len() {
+        let avail = (card_rect.bottom() - 12.0 - el.rect.y).max(0.0);
+        card_available_h = card_available_h.min(avail);
+        let ov = (el.rect.y + intrinsic_h) - (card_rect.bottom() - 12.0);
+        card_overflow = card_overflow.max(ov);
+    }
+}
+
+let effective_available_h = el.rect.h.min(slide_available_h).min(card_available_h);
+let worst_overflow = box_overflow.max(slide_overflow).max(card_overflow);</code></pre>
+
+  <p>
+    Running <code>deckc check examples/bad_deck.yaml --json</code> now exits with status <code>1</code> and emits exact, reconciled diagnostics plus a machine-actionable <code>fix_hint</code>:
+  </p>
+
+<pre><code>{
+  "code": "E001_TEXT_OVERFLOW",
+  "severity": "error",
+  "slide_id": "bad1",
+  "node_path": "bad1.card[0].bullets[0]",
+  "message": "Text overflows its container or slide bottom by 98.7pt.",
+  "measured": "intrinsic_h=142.2pt, available_h=43.5pt, overflow=98.7pt, chars=238",
+  "fix_hint": "Shorten copy by ~137 chars, lower font_size from 15 to 13, increase card height by 111pt, or split into 2 slides."
+}</code></pre>
+
+  <h2 id="ooxml">5. Emitting Native OOXML Directly into a ZIP Archive</h2>
+  <p>
+    An OOXML <code>.pptx</code> file is a deflated ZIP archive of XML files and relationship manifests. PowerPoint measures coordinates in <strong>English Metric Units (EMUs)</strong>, where <code>1 pt = 12,700 EMU</code> (so a 16:9 widescreen slide of <code>960 × 540 pt</code> becomes <code>12,192,000 × 6,858,000 EMU</code>).
+  </p>
+  <p>
+    Instead of pulling in a heavyweight XML DOM serialization crate, <code>src/pptx.rs</code> streams escaped DrawingML straight into a <code>zip::ZipWriter</code>:
+  </p>
+  <ul>
+    <li>Package plumbing: <code>[Content_Types].xml</code>, <code>_rels/.rels</code>, <code>ppt/presentation.xml</code>, <code>ppt/_rels/presentation.xml.rels</code>, plus a minimal valid <code>slideMaster1.xml</code>, <code>slideLayout1.xml</code>, and <code>theme1.xml</code>.</li>
+    <li>Per-slide native elements: rounded cards as <code>&lt;p:sp&gt;</code> shapes with <code>&lt;a:prstGeom prst="roundRect"/&gt;</code>, tables as native <code>&lt;a:tbl&gt;</code> grids, charts as editable vector shape groups with axis labels and data bars, and local PNG/JPEG assets embedded under <code>ppt/media/</code> with slide-level relationship IDs.</li>
+  </ul>
+  <p>
+    Because all layout math already resolved to <code>RectBox</code> in points, emitting each element is pure arithmetic (<code>pt_to_emu</code>) and string formatting — zero allocations for intermediate DOM trees, which keeps a 4-slide compile around <strong>5 ms</strong> in-process.
+  </p>
+
+  <img class="showcase-img" src="./v02_grid.png" alt="Six-slide visual QA grid rendered by deckc" />
+  <div class="caption">Optional <code>--preview grid.png</code> renders all 6 slides into one composite image via <code>resvg</code> while <code>showcase.pptx</code> keeps every shape, table, and chart natively editable.</div>
+
+  <h2 id="patch">6. Lossless <code>patch</code> and Structural <code>diff</code> with <code>roxmltree</code></h2>
+  <p>
+    Creating decks from scratch is only half the story; real teams constantly tweak numbers or copy inside existing corporate <code>.pptx</code> templates full of custom slide masters, animations, and embedded fonts.
+  </p>
+  <p>
+    In <code>src/inspect.rs</code> and <code>src/patch.rs</code>, we handle existing decks without disturbing anything outside slide text:
+  </p>
+  <ul>
+    <li><strong><code>deckc inspect</code></strong> opens the ZIP archive, parses each <code>ppt/slides/slideN.xml</code> with read-only zero-copy <code>roxmltree</code>, and extracts slide dimensions, text runs (<code>&lt;a:t&gt;</code>), shape/table/image counts, and the hex color palette in ~2–5 ms.</li>
+    <li><strong><code>deckc patch</code></strong> copies every non-slide ZIP entry byte-for-byte into the output archive (preserving masters, layouts, charts, and media verbatim) and scopes text replacements strictly inside <code>&lt;a:t&gt;...&lt;/a:t&gt;</code> elements so XML tags and attributes can never be corrupted:</li>
+  </ul>
+
+  <span class="code-label">src/patch.rs</span>
+<pre><code>fn replace_inside_text_tags(xml: &amp;str, find: &amp;str, to: &amp;str) -&gt; (String, usize) {
+    if find.is_empty() {
+        return (xml.to_string(), 0);
+    }
+    let find_esc = xml_escape(find);
+    let to_esc = xml_escape(to);
+    let mut out = String::with_capacity(xml.len());
+    let mut rest = xml;
+    let mut total_count = 0usize;
+
+    while let Some(open_pos) = rest.find("&lt;a:t") {
+        let Some(tag_end) = rest[open_pos..].find('&gt;') else {
+            out.push_str(rest);
+            return (out, total_count);
+        };
+        let open_tag_len = open_pos + tag_end + 1;
+        out.push_str(&amp;rest[..open_tag_len]);
+        rest = &amp;rest[open_tag_len..];
+
+        let Some(close_pos) = rest.find("&lt;/a:t&gt;") else {
+            out.push_str(rest);
+            return (out, total_count);
+        };
+        let inner = &amp;rest[..close_pos];
+        let hits = inner.matches(&amp;find_esc).count();
+        if hits &gt; 0 {
+            total_count += hits;
+            out.push_str(&amp;inner.replace(&amp;find_esc, &amp;to_esc));
+        } else {
+            out.push_str(inner);
+        }
+        out.push_str("&lt;/a:t&gt;");
+        rest = &amp;rest[close_pos + 6..];
+    }
+    out.push_str(rest);
+    (out, total_count)
+}</code></pre>
+
+  <h2 id="size-bench">7. Shrinking the Binary to 2.30 MB &amp; Reproducible Benchmarks</h2>
+  <p>
+    Even with <code>clap</code>, <code>serde_yaml</code>, <code>taffy</code>, <code>ab_glyph</code>, <code>roxmltree</code>, <code>zip</code>, and <code>resvg</code> compiled in, the stripped release binary lands at <strong>2.30 MB</strong> (<code>2,415,600</code> bytes on macOS arm64). Two Cargo choices did most of the heavy lifting:
+  </p>
+
+  <span class="code-label">Cargo.toml</span>
+<pre><code>[dependencies]
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true</code></pre>
+
+  <p>
+    Disabling default features on <code>zip</code> avoids pulling in <code>bzip2</code>, <code>zstd</code>, and encryption crates that OOXML does not use, while full LTO + <code>opt-level = "z"</code> + symbol stripping keeps the binary small enough to drop directly into CI containers or multi-agent sandboxes.
+  </p>
+
+  <h3>End-to-End Benchmarks (Apple M3 Pro)</h3>
+  <p>
+    Every number below is reproducible locally via stdlib-only <code>python3 bench/run_bench.py</code> (end-to-end subprocess wall-clock time including OS startup; 1 warmup + 15 runs, or 5 runs for PNG rasterization):
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Input</th>
+        <th class="num">Median (ms)</th>
+        <th class="num">p95 (ms)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>check</code> (4 slides, 0 errors)</td>
+        <td><code>examples/demo.yaml</code></td>
+        <td class="num"><strong>7.64</strong></td>
+        <td class="num">8.96</td>
+      </tr>
+      <tr>
+        <td><code>check</code> (catches <code>E001</code> / <code>E003</code>)</td>
+        <td><code>examples/bad_deck.yaml</code></td>
+        <td class="num"><strong>5.87</strong></td>
+        <td class="num">6.87</td>
+      </tr>
+      <tr>
+        <td><code>build</code> PPTX only (4 slides)</td>
+        <td><code>examples/demo.yaml</code></td>
+        <td class="num"><strong>9.48</strong> <span style="color:var(--muted)">(5.1 in-proc)</span></td>
+        <td class="num">10.50</td>
+      </tr>
+      <tr>
+        <td><code>build</code> PPTX only (6 slides + PNG embed)</td>
+        <td><code>examples/v02_showcase.yaml</code></td>
+        <td class="num"><strong>13.44</strong> <span style="color:var(--muted)">(8.0 in-proc)</span></td>
+        <td class="num">14.65</td>
+      </tr>
+      <tr>
+        <td><code>build</code> PPTX + PNG QA grid (4 slides)</td>
+        <td><code>examples/demo.yaml --preview</code></td>
+        <td class="num"><strong>427.80</strong></td>
+        <td class="num">472.32</td>
+      </tr>
+      <tr>
+        <td><code>inspect</code> existing <code>.pptx</code> (6 slides)</td>
+        <td><code>showcase.pptx</code></td>
+        <td class="num"><strong>4.62</strong> <span style="color:var(--muted)">(2.3 in-proc)</span></td>
+        <td class="num">4.91</td>
+      </tr>
+      <tr>
+        <td><code>patch</code> lossless XML replacement</td>
+        <td><code>examples/patch_demo.yaml</code></td>
+        <td class="num"><strong>10.15</strong></td>
+        <td class="num">11.67</td>
+      </tr>
+      <tr>
+        <td><code>diff</code> two <code>.pptx</code> decks (6 slides)</td>
+        <td><code>showcase</code> vs <code>patched</code></td>
+        <td class="num"><strong>7.14</strong></td>
+        <td class="num">9.97</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <p>
+      <strong>Why is <code>--preview</code> ~428 ms when PPTX compile is ~9 ms?</strong> Rendering the optional visual QA PNG requires <code>fontdb</code> to scan system font directories and <code>resvg</code> to rasterize SVG text paths into pixels. Keeping <code>--preview</code> opt-in lets rapid lint-and-compile loops stay under 10 ms while still avoiding a ~500 MB headless browser when visual QA is requested.
+    </p>
+  </div>
+
+  <h2 id="tradeoffs">8. Honest Trade-offs &amp; Current Limitations</h2>
+  <p>
+    Building a minimal pure-Rust compiler involves deliberate trade-offs that are worth calling out clearly:
+  </p>
+  <ul>
+    <li><strong>Approximate text shaping</strong>: <code>ab_glyph</code> sums horizontal glyph advances without full OpenType shaping (ligatures, kerning tables, or complex RTL scripts). That is why we enforce the <code>0.90</code> width factor and conservative padding instead of claiming pixel-identical parity with DirectWrite or CoreText.</li>
+    <li><strong>Split XML runs in third-party decks</strong>: PowerPoint frequently splits a single visible phrase across multiple <code>&lt;a:r&gt;&lt;a:t&gt;</code> runs when spellcheck or partial formatting kicks in. Today <code>replace_inside_text_tags</code> matches within a single <code>&lt;a:t&gt;</code> run; paragraph-level run coalescing for messy third-party decks is on the roadmap.</li>
+    <li><strong>Static chart primitives vs. live Excel workbooks</strong>: Charts emitted by <code>deckc</code> are native editable DrawingML vector shapes and labels rather than embedded <code>xl/embeddings/workbook.xlsx</code> parts — much simpler and zero-bloat, though users who need spreadsheet-linked charts still want full Excel-backed chart XML.</li>
+  </ul>
+
+  <div class="cta-box">
+    <div>
+      <strong>Try the interactive linter or read the source</strong>
+      <div style="color:var(--muted);font-size:14px;margin-top:2px;">
+        Break a slide, inspect <code>E001</code>/<code>E003</code> diagnostics, and click <em>Apply fix_hint</em> in the browser.
+      </div>
+    </div>
+    <div class="cta-actions">
+      <a class="btn-primary" href="./">Open Live Playground</a>
+      <a class="btn-ghost" href="https://github.com/longint2/deckc" target="_blank" rel="noopener">View on GitHub ↗</a>
+    </div>
+  </div>
+</article>
+
+<footer>
+  <span>deckc · MIT License · Built in pure Rust</span>
+  <span><a href="./">Playground</a> · <a href="https://github.com/longint2/deckc">Repository</a> · <a href="https://github.com/longint2/deckc/blob/main/bench/run_bench.py">Benchmark Script</a></span>
+</footer>
+
+<script>
+const btn = document.getElementById('themeBtn');
+btn.addEventListener('click', () => {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  btn.textContent = next === 'dark' ? 'Light' : 'Dark';
+});
+</script>
+</body>
+</html>

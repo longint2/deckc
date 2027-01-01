@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![在线演示](https://img.shields.io/badge/Live_Demo-%E4%BA%A4%E4%BA%92%E5%BC%8F%E6%BC%94%E7%BB%83%E5%9C%BA-38BDF8?style=flat-square)](https://longint2.github.io/deckc/)
 
-[English](README.md) · **简体中文** · **[在线交互式演示 ↗](https://longint2.github.io/deckc/)**
+[English](README.md) · **简体中文** · **[在线交互式演示 ↗](https://longint2.github.io/deckc/)** · [Rust 架构实现实录 (EN)](https://longint2.github.io/deckc/architecture.html)
 
 > **2.3 MB 单体 Rust 可执行文件。无需 Chromium、无需 Node、无需 Python、无需 LibreOffice。**  
 > 在约 5 ms 内将简洁的声明式 YAML 编译为 **100% 原生可编辑的 `.pptx`** —— 内置确定性排版 Lint（附带 `fix_hint`）、单图整套幻灯片视觉 QA 网格预览，以及现有 `.pptx` 的反向解析、无损补丁与结构化 Diff。
