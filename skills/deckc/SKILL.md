@@ -1,11 +1,11 @@
 ---
 name: deckc
-description: Compile declarative YAML into 100% native editable PowerPoint (.pptx) presentations in ~5 ms using the deckc Rust CLI, with deterministic layout linting (overflow, overlap, WCAG contrast + fix_hint), 1-image full-deck QA preview grids, and lossless .pptx inspect/patch/diff. Use when creating, linting, inspecting, patching, or diffing slide decks without Chromium, Node, Python, or LibreOffice.
+description: Compile plain Markdown (.md) or declarative YAML into 100% native editable PowerPoint (.pptx) presentations in ~6–9 ms using the deckc Rust CLI or built-in stdio MCP server, with deterministic layout linting (overflow, overlap, WCAG contrast + fix_hint), 5 multi-theme templates, 1-image full-deck QA preview grids, and lossless .pptx inspect/patch/diff. Use when creating, linting, inspecting, patching, or diffing slide decks without Chromium, Node, Python, Pandoc, or LibreOffice.
 ---
 
-# deckc — Agent-Native Headless PPT Compiler
+# deckc — Pure-Rust Markdown & YAML to Native `.pptx` Compiler
 
-Compile concise declarative YAML into **100% native editable `.pptx`** files in ~5 ms with deterministic layout linting and single-image full-deck visual QA grids — zero Chromium, Node, Python, or LibreOffice required.
+Compile plain **Markdown (`.md`)** or declarative **YAML** into **100% native editable `.pptx`** files in ~6–9 ms with deterministic layout linting, 5 industry templates across 3 themes, single-image full-deck visual QA grids, and a built-in stdio MCP server — zero Chromium, Node, Python, Pandoc, or LibreOffice required.
 
 ## Prerequisites & Installation
 
@@ -22,19 +22,33 @@ If `deckc` is not installed, ask the user before installing. Supported installat
   brew install longint2/tap/deckc
   ```
 - **Prebuilt binary (macOS arm64 / Linux x86_64 / Windows x86_64):** download from [longint2/deckc releases](https://github.com/longint2/deckc/releases/latest).
-- **From source (Rust 1.88+, includes `v0.3.0` `patch` & `diff` subcommands):**
+- **From source (Rust 1.88+):**
   ```bash
   git clone https://github.com/longint2/deckc.git
   cd deckc && cargo build --release --locked
   ```
 
-> **Note:** Prebuilt `v0.5.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `from-md`, `check` (YAML/Markdown), `build` (YAML/Markdown), `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`).
+> **Note:** `v0.5.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `from-md`, `check` (YAML/Markdown), `build` (YAML/Markdown), `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`).
 
 ## Core Workflow: Creating a New Deck
 
-Always follow the closed-loop **Schema -> Author -> Check -> Fix -> Build + Preview** cycle:
+Choose either **Markdown (fastest for existing docs/outlines)** or **YAML (fine-grained layout control)**, and always follow **Author -> Check -> Fix -> Build + Preview**:
 
-1. **Load the compact (<800-token) IR reference** (or scaffold from one of 6 built-in industry templates):
+### Option A: Direct from Plain Markdown (`.md`)
+
+`deckc check` and `deckc build` accept `.md` files directly (Marp-style `---` slide breaks or automatic heading splits, optional YAML frontmatter, `###` multi-column cards, GFM tables, images, and fenced `chart` / `flow` blocks):
+
+```bash
+deckc check slides.md --json
+deckc build slides.md -o slides.pptx --preview grid.png --strict
+
+# Or convert .md into editable deckc YAML for fine-grained adjustments:
+deckc from-md slides.md -o deck.yaml
+```
+
+### Option B: Declarative YAML & Built-in Industry Templates
+
+1. **Load the compact (<800-token) IR reference** (or scaffold from one of 6 built-in templates):
    ```bash
    deckc schema
    deckc templates

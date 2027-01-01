@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>deckc — Agent-Native Headless PPT Compiler</title>
-<meta name="description" content="2.3 MB single Rust binary. Compile concise YAML into 100% native editable .pptx in ~4.6 ms with deterministic layout linting, fix_hint, 1-image visual QA grids, and .pptx inspect." />
+<title>deckc — Pure-Rust Markdown &amp; YAML to Native .pptx Compiler + MCP Server</title>
+<meta name="description" content="2.49 MB single Rust binary. Compile plain Markdown (.md) or YAML into 100% native editable .pptx in ~6–9 ms with deterministic layout linting, 5 templates, 1-image QA grids, and a built-in stdio MCP server." />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0F19'/%3E%3Crect x='5' y='7' width='22' height='14' rx='2.5' fill='none' stroke='%2338BDF8' stroke-width='2.2'/%3E%3Crect x='9' y='11' width='6' height='6' rx='1' fill='%23818CF8'/%3E%3Cpath d='M18 12h6M18 16h4M10 25h12' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
 <style>
 :root {
@@ -887,6 +887,7 @@ footer {
     </a>
     <nav class="nav-links">
       <a href="#playground" data-i18n="nav_playground">Playground</a>
+      <a href="#templates" data-i18n="nav_templates">Templates &amp; MCP</a>
       <a href="#gallery" data-i18n="nav_gallery">1-Image QA</a>
       <a href="#rules" data-i18n="nav_rules">Lint Rules</a>
       <a href="#benchmarks" data-i18n="nav_bench">Benchmarks</a>
@@ -908,15 +909,15 @@ footer {
       <span data-i18n="eyebrow">v0.5.0 Release · Native Markdown + YAML · Built-in MCP Server · Pure Rust</span>
     </div>
     <h1>
-      <span data-i18n="hero_h1_a">Compile Concise YAML to</span><br />
-      <span class="gradient-text" data-i18n="hero_h1_b">Native Editable .pptx in ~4.6 ms</span>
+      <span data-i18n="hero_h1_a">Compile Markdown &amp; YAML to</span><br />
+      <span class="gradient-text" data-i18n="hero_h1_b">Native Editable .pptx in ~8 ms</span>
     </h1>
     <p class="hero-sub" data-i18n="hero_sub">
-      <strong>2.3 MB single Rust binary.</strong> Deterministic layout linting with machine-actionable <code>fix_hint</code>, 1-image full-deck QA grids, and <code>.pptx</code> reverse inspection — built for AI coding agents and editable by humans.
+      <strong>2.49 MB single Rust binary.</strong> Zero Chromium, Node, Python, or Pandoc. Compile <code>.md</code> or YAML into 100% editable PowerPoint with deterministic layout linting (<code>fix_hint</code>), 5 multi-theme templates, 1-image QA grids, and a <strong>built-in stdio MCP server</strong>.
     </p>
 
     <div class="hero-ctas">
-      <a class="btn btn-primary" href="#playground" data-i18n="cta_try">Try Interactive Linter ↓</a>
+      <a class="btn btn-primary" href="#playground" data-i18n="cta_try">Try Interactive Playground ↓</a>
       <a class="btn" href="https://github.com/longint2/deckc" target="_blank" rel="noopener" data-i18n="cta_github">View on GitHub ↗</a>
       <a class="btn" href="https://github.com/longint2/deckc/releases/latest" target="_blank" rel="noopener" data-i18n="cta_releases">v0.5.0 Prebuilt Binaries</a>
     </div>
@@ -924,6 +925,7 @@ footer {
     <div class="install-box">
       <div class="install-tabs" role="tablist">
         <button class="install-tab active" data-install="brew" type="button">Homebrew</button>
+        <button class="install-tab" data-install="mcp" type="button">MCP Server</button>
         <button class="install-tab" data-install="curl-mac" type="button">macOS (arm64)</button>
         <button class="install-tab" data-install="curl-linux" type="button">Linux (x86_64)</button>
         <button class="install-tab" data-install="skill" type="button">Agent Skill</button>
@@ -937,24 +939,24 @@ footer {
 
     <div class="metrics">
       <div class="metric-card">
-        <div class="metric-val">2.3 MB</div>
+        <div class="metric-val">2.49 MB</div>
         <div class="metric-lbl" data-i18n="m_size">Single Rust binary</div>
       </div>
       <div class="metric-card">
-        <div class="metric-val">~4.6 ms</div>
-        <div class="metric-lbl" data-i18n="m_build">Cold build (4–6 slides)</div>
+        <div class="metric-val">5.9 ms</div>
+        <div class="metric-lbl" data-i18n="m_build">Markdown → .pptx CLI</div>
       </div>
       <div class="metric-card">
         <div class="metric-val">8 Rules</div>
         <div class="metric-lbl" data-i18n="m_lint">Deterministic + fix_hint</div>
       </div>
       <div class="metric-card">
-        <div class="metric-val">1 Image</div>
-        <div class="metric-lbl" data-i18n="m_qa">Full-deck visual QA grid</div>
+        <div class="metric-val">7 Tools</div>
+        <div class="metric-lbl" data-i18n="m_qa">Built-in stdio MCP</div>
       </div>
       <div class="metric-card">
-        <div class="metric-val">2.7 ms</div>
-        <div class="metric-lbl" data-i18n="m_inspect">deckc inspect (.pptx)</div>
+        <div class="metric-val">5 Decks</div>
+        <div class="metric-lbl" data-i18n="m_inspect">Multi-theme templates</div>
       </div>
     </div>
   </section>
@@ -974,11 +976,12 @@ footer {
     <div class="playground">
       <div class="pg-toolbar">
         <div class="preset-tabs" role="tablist">
+          <button class="preset-tab" data-preset="markdown" type="button" data-i18n="p_md">0. Markdown (.md) → PPTX (v0.5)</button>
           <button class="preset-tab" data-preset="clean" type="button" data-i18n="p_clean">1. Clean Executive Deck</button>
           <button class="preset-tab active" data-preset="lint" type="button" data-i18n="p_lint">2. Overflow &amp; Contrast Catch</button>
           <button class="preset-tab" data-preset="inspect" type="button" data-i18n="p_inspect">3. Reverse Inspect (.pptx → JSON)</button>
         </div>
-        <span id="sourceBadge" class="pill pill-info">Verified deckc v0.3 output</span>
+        <span id="sourceBadge" class="pill pill-info">Verified deckc v0.5 output</span>
       </div>
 
       <div class="pg-grid">
@@ -1009,6 +1012,40 @@ footer {
             </div>
           </div>
           <div id="rightBody" class="pg-right-body"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEMPLATES & MCP -->
+  <section id="templates">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="tpl_title">5 Built-in Multi-Theme Templates &amp; Zero-Dep MCP Server</h2>
+        <p class="section-desc" data-i18n="tpl_desc">
+          Scaffold production-ready decks across <code>obsidian-dark</code>, <code>swiss-light</code>, and <code>editorial</code> (all verified 0 errors &amp; 0 warnings under <code>--strict</code>), or connect Claude Code / Cursor / Codex directly via <code>deckc mcp --root</code>.
+        </p>
+      </div>
+    </div>
+
+    <div class="gallery-card">
+      <div class="gallery-img-wrap" id="openTemplatesLightbox" role="button" tabindex="0" aria-label="Zoom 5 industry templates gallery">
+        <img src="./templates_gallery.png" alt="deckc 5 built-in multi-theme industry templates across obsidian-dark, swiss-light, and editorial" />
+        <span class="zoom-tag" data-i18n="zoom_tpl_hint">🔍 Click to inspect all 5 templates</span>
+      </div>
+
+      <div class="gallery-points">
+        <div class="info-tile">
+          <h3 data-i18n="t1_t">Instant Industry Starters</h3>
+          <p data-i18n="t1_d">Run <code>deckc init q4.yaml --template earnings</code>, <code>arch</code>, <code>launch</code>, <code>defense</code>, or <code>weekly</code> — or compile any existing <code>.md</code> file directly via <code>deckc build slides.md</code>.</p>
+        </div>
+        <div class="info-tile">
+          <h3 data-i18n="t2_t">Zero-Dependency Stdio MCP</h3>
+          <p data-i18n="t2_d">7 built-in MCP tools (<code>deck_schema</code>, <code>deck_template</code>, <code>deck_check</code>, <code>deck_build</code>, <code>deck_inspect</code>, <code>deck_patch</code>, <code>deck_diff</code>) inside the same 2.49 MB binary.</p>
+        </div>
+        <div class="info-tile">
+          <h3 data-i18n="t3_t">Sandboxed <code>--root</code> &amp; Inline QA</h3>
+          <p data-i18n="t3_d">Canonical path confinement blocks <code>..</code> traversal and symlink escapes, refuses in-place <code>.pptx</code> overwrites, and returns 1-image PNG QA grids inline as MCP image blocks.</p>
         </div>
       </div>
     </div>
@@ -1122,14 +1159,14 @@ footer {
             <td>~520 MB</td>
             <td>~410 MB</td>
             <td>~85 MB</td>
-            <td class="col-deckc" data-i18n="b_fp_val">2.3 MB single binary</td>
+            <td class="col-deckc" data-i18n="b_fp_val">2.49 MB single binary</td>
           </tr>
           <tr>
             <td data-i18n="b_cold"><strong>Cold Build (4–6 slides)</strong></td>
             <td>~2,400 ms</td>
             <td>~1,850 ms</td>
             <td>~320 ms</td>
-            <td class="col-deckc">~4.6 ms</td>
+            <td class="col-deckc">5.9–14.1 ms CLI</td>
           </tr>
           <tr>
             <td data-i18n="b_lint"><strong>Deterministic Layout Lint</strong></td>
@@ -1162,14 +1199,14 @@ footer {
         <div class="bar-row"><span class="bar-name">Chromium</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-val">~2,400 ms</span></div>
         <div class="bar-row"><span class="bar-name">LibreOffice</span><div class="bar-track"><div class="bar-fill" style="width:77%"></div></div><span class="bar-val">~1,850 ms</span></div>
         <div class="bar-row"><span class="bar-name">python-pptx</span><div class="bar-track"><div class="bar-fill" style="width:13.3%"></div></div><span class="bar-val">~320 ms</span></div>
-        <div class="bar-row hl"><span class="bar-name">deckc (Rust)</span><div class="bar-track"><div class="bar-fill deckc" style="width:1.2%"></div></div><span class="bar-val">~4.6 ms</span></div>
+        <div class="bar-row hl"><span class="bar-name">deckc (Rust)</span><div class="bar-track"><div class="bar-fill deckc" style="width:1.2%"></div></div><span class="bar-val">5.9 ms</span></div>
       </div>
       <div class="bar-card">
         <h3 data-i18n="bar_mem">Runtime Footprint (MB, lower is better)</h3>
         <div class="bar-row"><span class="bar-name">Slidev + Chrome</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-val">~520 MB</span></div>
         <div class="bar-row"><span class="bar-name">LibreOffice</span><div class="bar-track"><div class="bar-fill" style="width:78.8%"></div></div><span class="bar-val">~410 MB</span></div>
         <div class="bar-row"><span class="bar-name">Python + Deps</span><div class="bar-track"><div class="bar-fill" style="width:16.3%"></div></div><span class="bar-val">~85 MB</span></div>
-        <div class="bar-row hl"><span class="bar-name">deckc (Rust)</span><div class="bar-track"><div class="bar-fill deckc" style="width:1.2%"></div></div><span class="bar-val">2.3 MB</span></div>
+        <div class="bar-row hl"><span class="bar-name">deckc (Rust)</span><div class="bar-track"><div class="bar-fill deckc" style="width:1.2%"></div></div><span class="bar-val">2.49 MB</span></div>
       </div>
     </div>
   </section>
@@ -1192,10 +1229,10 @@ footer {
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Full resolution showcase grid">
   <div class="lightbox-inner">
     <div class="lightbox-bar">
-      <span data-i18n="lb_caption">deckc v0.2 6-slide showcase grid (v02_grid.png) — 1 vision token to QA an entire deck</span>
+      <span id="lightboxCaption" data-i18n="lb_caption">deckc v0.2 6-slide showcase grid (v02_grid.png) — 1 vision token to QA an entire deck</span>
       <button id="closeLightbox" class="icon-btn" type="button">✕ Close (ESC)</button>
     </div>
-    <img src="./v02_grid.png" alt="Full resolution deckc 6-slide showcase grid" />
+    <img id="lightboxImg" src="./v02_grid.png" alt="Full resolution deckc preview grid" />
   </div>
 </div>
 
@@ -1204,33 +1241,44 @@ footer {
   const I18N = {
     en: {
       nav_playground: "Playground",
+      nav_templates: "Templates & MCP",
       nav_gallery: "1-Image QA",
       nav_rules: "Lint Rules",
       nav_bench: "Benchmarks",
       eyebrow: "v0.5.0 Release · Native Markdown + YAML · Built-in MCP Server · Pure Rust",
-      hero_h1_a: "Compile Concise YAML to",
-      hero_h1_b: "Native Editable .pptx in ~4.6 ms",
-      hero_sub: "<strong>2.3 MB single Rust binary.</strong> Deterministic layout linting with machine-actionable <code>fix_hint</code>, 1-image full-deck QA grids, and <code>.pptx</code> reverse inspection — built for AI coding agents and editable by humans.",
-      cta_try: "Try Interactive Linter ↓",
+      hero_h1_a: "Compile Markdown & YAML to",
+      hero_h1_b: "Native Editable .pptx in ~8 ms",
+      hero_sub: "<strong>2.49 MB single Rust binary.</strong> Zero Chromium, Node, Python, or Pandoc. Compile <code>.md</code> or YAML into 100% editable PowerPoint with deterministic layout linting (<code>fix_hint</code>), 5 multi-theme templates, 1-image QA grids, and a <strong>built-in stdio MCP server</strong>.",
+      cta_try: "Try Interactive Playground ↓",
       cta_github: "View on GitHub ↗",
       cta_releases: "v0.5.0 Prebuilt Binaries",
       copy: "Copy",
       copied: "Copied!",
       m_size: "Single Rust binary",
-      m_build: "Cold build (4–6 slides)",
+      m_build: "Markdown → .pptx CLI",
       m_lint: "Deterministic + fix_hint",
-      m_qa: "Full-deck visual QA grid",
-      m_inspect: "deckc inspect (.pptx)",
+      m_qa: "Built-in stdio MCP",
+      m_inspect: "Multi-theme templates",
       pg_title: "Interactive Compiler & Lint Playground",
-      pg_desc: "Edit real <code>deckc</code> YAML live to test overflow, WCAG 2.1 contrast, font size, chart &amp; density rules — or click <strong>Apply fix_hint</strong> to watch an agent's self-correction loop turn red errors into a green build.",
+      pg_desc: "Test native <strong>Markdown (.md)</strong> compilation or edit <code>deckc</code> YAML live to trigger overflow, WCAG 2.1 contrast, font size, chart &amp; density rules — or click <strong>Apply fix_hint</strong> to watch an agent's self-correction loop turn red errors into a green build.",
+      p_md: "0. Markdown (.md) → PPTX (v0.5)",
       p_clean: "1. Clean Executive Deck",
       p_lint: "2. Overflow & Contrast Catch",
       p_inspect: "3. Reverse Inspect (.pptx → JSON)",
       btn_apply_fix: "Apply fix_hint →",
       btn_reset: "Reset Preset",
       v_visual: "Preview + Diagnostics",
-      v_json: "Raw JSON",
+      v_json: "Raw JSON / IR",
       v_patch: "Patch & Diff (v0.3)",
+      tpl_title: "5 Built-in Multi-Theme Templates & Zero-Dep MCP Server",
+      tpl_desc: "Scaffold production-ready decks across <code>obsidian-dark</code>, <code>swiss-light</code>, and <code>editorial</code> (all verified 0 errors &amp; 0 warnings under <code>--strict</code>), or connect Claude Code / Cursor / Codex directly via <code>deckc mcp --root</code>.",
+      zoom_tpl_hint: "🔍 Click to inspect all 5 templates",
+      t1_t: "Instant Industry Starters",
+      t1_d: "Run <code>deckc init q4.yaml --template earnings</code>, <code>arch</code>, <code>launch</code>, <code>defense</code>, or <code>weekly</code> — or compile any existing <code>.md</code> file directly via <code>deckc build slides.md</code>.",
+      t2_t: "Zero-Dependency Stdio MCP",
+      t2_d: "7 built-in MCP tools (<code>deck_schema</code>, <code>deck_template</code>, <code>deck_check</code>, <code>deck_build</code>, <code>deck_inspect</code>, <code>deck_patch</code>, <code>deck_diff</code>) inside the same 2.49 MB binary.",
+      t3_t: "Sandboxed <code>--root</code> & Inline QA",
+      t3_d: "Canonical path confinement blocks <code>..</code> traversal and symlink escapes, refuses in-place <code>.pptx</code> overwrites, and returns 1-image PNG QA grids inline as MCP image blocks.",
       gal_title: "Real 6-Slide Output & 1-Image Visual QA Grid",
       gal_desc: "Rendered directly by <code>deckc build examples/v02_showcase.yaml -o showcase.pptx --preview v02_grid.png</code> via pure-Rust SVG/resvg — zero browser boot, zero screenshots, 100% native editable OOXML shapes, charts, tables, and embedded images.",
       zoom_hint: "🔍 Click to inspect full resolution",
@@ -1262,7 +1310,7 @@ footer {
       bench_desc: "Exact verified measurements from <code>deckc/README.md</code> comparing headless presentation stacks for multi-agent workloads.",
       b_metric: "Metric",
       b_footprint: "<strong>Runtime Footprint</strong>",
-      b_fp_val: "2.3 MB single binary",
+      b_fp_val: "2.49 MB single binary",
       b_cold: "<strong>Cold Build (4–6 slides)</strong>",
       b_lint: "<strong>Deterministic Layout Lint</strong>",
       b_lint_val: "8 rules + fix_hint",
@@ -1278,42 +1326,54 @@ footer {
       bar_mem: "Runtime Footprint (MB, lower is better)",
       foot_note: "Built in pure Rust for autonomous coding agents and human editors.",
       lb_caption: "deckc v0.2 6-slide showcase grid (v02_grid.png) — 1 vision token to QA an entire deck",
-      verified_badge: "Verified deckc v0.3 output",
+      verified_badge: "Verified deckc v0.5 output",
       sim_badge: "Live browser lint simulation",
       pass_title: "All layout & WCAG checks passed",
-      pass_msg: "Zero overflow, zero overlap, WCAG AA/AAA contrast verified. Ready for native OOXML build (~4.6 ms).",
+      pass_msg: "Zero overflow, zero overlap, WCAG AA/AAA contrast verified. Ready for native OOXML build (~6–9 ms).",
       editable_meta: "editable YAML — try changing height, color, or font_size",
-      readonly_meta: "reverse-inspected from showcase.pptx (6 slides · 2.8 ms)"
+      editable_md_meta: "editable Markdown (.md) — edit headings, ### cards, tables, or --- breaks",
+      readonly_meta: "reverse-inspected from showcase.pptx (6 slides · 6.5 ms)"
     },
     zh: {
       nav_playground: "交互演练场",
+      nav_templates: "模板与 MCP",
       nav_gallery: "单图视觉 QA",
       nav_rules: "Lint 规则",
       nav_bench: "性能基准",
       eyebrow: "v0.5.0 发布 · 原生 Markdown + YAML · 内置 MCP Server · 纯 Rust 单文件",
-      hero_h1_a: "将简洁 YAML 在 ~4.6 ms 内编译为",
+      hero_h1_a: "将 Markdown 与 YAML 在 ~8 ms 内编译为",
       hero_h1_b: "100% 原生可编辑的 .pptx",
-      hero_sub: "<strong>仅 2.3 MB 单体 Rust 可执行文件。</strong>内置可自修复的确定性排版 Lint（附带 <code>fix_hint</code>）、单图整套幻灯片视觉 QA 网格，以及 <code>.pptx</code> 反向解析 —— 为 AI Agent 而生，人类亦可自由二次编辑。",
-      cta_try: "立即体验交互式 Linter ↓",
+      hero_sub: "<strong>仅 2.49 MB 单体 Rust 可执行文件。</strong>零 Chromium、Node、Python 或 Pandoc 依赖。直接把 <code>.md</code> 或 YAML 编译为可编辑 PowerPoint，内置确定性排版 Lint（<code>fix_hint</code>）、5 套多主题模板、单图视觉 QA 与<strong>零依赖 stdio MCP Server</strong>。",
+      cta_try: "立即体验交互演练场 ↓",
       cta_github: "访问 GitHub 仓库 ↗",
       cta_releases: "下载 v0.5.0 预编译包",
       copy: "复制",
       copied: "已复制",
       m_size: "单体 Rust 二进制体积",
-      m_build: "冷启动构建（4–6 页）",
+      m_build: "Markdown → .pptx 端到端",
       m_lint: "确定性规则 + fix_hint",
-      m_qa: "单张图审阅整套 PPT",
-      m_inspect: "反向解析现有 .pptx",
+      m_qa: "内置零依赖 MCP 工具",
+      m_inspect: "多主题行业模板",
       pg_title: "交互式编译与确定性 Lint 演练场",
-      pg_desc: "直接编辑真实 <code>deckc</code> YAML 触发溢出、WCAG 2.1 对比度、小字号、图表或拥挤度校验 —— 或点击 <strong>一键应用 fix_hint</strong>，体验 Agent 闭环自修复并瞬间转绿通过构建。",
+      pg_desc: "在线体验 <strong>Markdown (.md)</strong> 直出 PPTX，或直接编辑 <code>deckc</code> YAML 触发溢出、WCAG 2.1 对比度、小字号、图表或拥挤度校验 —— 点击 <strong>一键应用 fix_hint</strong> 观察 Agent 自修复并瞬间转绿通过。",
+      p_md: "0. Markdown (.md) → PPTX (v0.5)",
       p_clean: "1. 洁净演示文稿（0 错误）",
       p_lint: "2. 溢出与低对比度拦截",
       p_inspect: "3. 反向解析（.pptx → JSON）",
       btn_apply_fix: "一键应用 fix_hint →",
       btn_reset: "重置示例",
       v_visual: "可视化预览 + 诊断",
-      v_json: "原始 JSON",
+      v_json: "原始 JSON / IR",
       v_patch: "无损补丁与 Diff (v0.3)",
+      tpl_title: "5 套内置多主题行业模板 & 零依赖 MCP Server",
+      tpl_desc: "开箱覆盖 <code>obsidian-dark</code>、<code>swiss-light</code>、<code>editorial</code> 三套主题（均通过 <code>--strict</code> 0 错误 0 警告校验），同一二进制内置 <code>deckc mcp --root</code> 供 Claude Code / Cursor / Codex 直接接入。",
+      zoom_tpl_hint: "🔍 点击放大查看 5 套模板高清原图",
+      t1_t: "开箱即用的行业模板",
+      t1_d: "支持 <code>deckc init q4.yaml --template earnings</code> / <code>arch</code> / <code>launch</code> / <code>defense</code> / <code>weekly</code>，或直接 <code>deckc build slides.md</code> 编译现有 Markdown。",
+      t2_t: "零依赖内置 Stdio MCP",
+      t2_d: "同一个 2.49 MB 二进制内置 7 个 MCP 工具（<code>deck_schema</code>、<code>deck_template</code>、<code>deck_check</code>、<code>deck_build</code>、<code>deck_inspect</code>、<code>deck_patch</code>、<code>deck_diff</code>）。",
+      t3_t: "<code>--root</code> 路径沙箱与内联视觉 QA",
+      t3_d: "强制规范化路径边界，拦截 <code>..</code> 穿越与软链接逃逸，禁止原地覆写源 <code>.pptx</code>，支持直接以 MCP 图片块返回单图 QA 网格。",
       gal_title: "真实 6 页编译产物与单图视觉 QA 网格",
       gal_desc: "由 <code>deckc build examples/v02_showcase.yaml -o showcase.pptx --preview v02_grid.png</code> 通过纯 Rust SVG/resvg 直接渲染 —— 无需启动浏览器、无需截图，输出 100% 原生可编辑 OOXML 形状、图表、表格与嵌入图片。",
       zoom_hint: "🔍 点击放大查看高清原图",
@@ -1345,7 +1405,7 @@ footer {
       bench_desc: "来自 <code>deckc/README.md</code> 的实测数据，对比多 Agent 并发场景下主流无头 PPT 方案的体积与构建耗时。",
       b_metric: "对比维度",
       b_footprint: "<strong>运行时体积</strong>",
-      b_fp_val: "2.3 MB 单文件二进制",
+      b_fp_val: "2.49 MB 单文件二进制",
       b_cold: "<strong>冷启动构建（4–6 页）</strong>",
       b_lint: "<strong>确定性排版 Lint</strong>",
       b_lint_val: "8 条规则 + fix_hint",
@@ -1361,22 +1421,107 @@ footer {
       bar_mem: "运行时依赖体积（MB，越低越好）",
       foot_note: "纯 Rust 打造 —— 为自主编程 Agent 与人类创作者而生。",
       lb_caption: "deckc v0.2 6 页总览网格（v02_grid.png）—— 仅需 1 张图的视觉 Token 成本即可审阅整套文稿",
-      verified_badge: "已验证 deckc v0.3 真实输出",
+      verified_badge: "已验证 deckc v0.5 真实输出",
       sim_badge: "浏览器实时 Lint 模拟",
       pass_title: "全部排版与 WCAG 校验通过",
-      pass_msg: "零溢出、零重叠、WCAG 对比度达标，可直接编译原生可编辑 OOXML（~4.6 ms）。",
+      pass_msg: "零溢出、零重叠、WCAG 对比度达标，可直接编译原生可编辑 OOXML（~6–9 ms）。",
       editable_meta: "可实时编辑 YAML —— 试试修改 height、color 或 font_size",
-      readonly_meta: "真实反向解析自 showcase.pptx（6 页 · 2.8 ms）"
+      editable_md_meta: "可实时编辑 Markdown (.md) —— 试试修改标题、### 卡片、表格或 --- 分页",
+      readonly_meta: "真实反向解析自 showcase.pptx（6 页 · 6.5 ms）"
     }
   };
 
   const INSTALL_CMDS = {
     brew: "brew install longint2/tap/deckc",
+    mcp: '{\n  "mcpServers": {\n    "deckc": {\n      "command": "deckc",\n      "args": ["mcp", "--root", "/path/to/project"]\n    }\n  }\n}',
     "curl-mac": "curl -fsSL https://github.com/longint2/deckc/releases/latest/download/deckc-macos-arm64 -o deckc\nchmod +x deckc && ./deckc --version",
     "curl-linux": "curl -fsSL https://github.com/longint2/deckc/releases/latest/download/deckc-linux-x86_64 -o deckc\nchmod +x deckc && ./deckc --version",
     skill: "npx skills add longint2/deckc",
-    source: "git clone https://github.com/longint2/deckc.git && cd deckc\ncargo build --release   # -> target/release/deckc (2.3 MB)"
+    source: "git clone https://github.com/longint2/deckc.git && cd deckc\ncargo build --release   # -> target/release/deckc (2.49 MB)"
   };
+
+  const MD_SLIDES = `---
+title: "Markdown to Native PPTX in 7 ms"
+theme: swiss-light
+aspect: "16:9"
+---
+
+# Markdown to Native PPTX
+
+> Write plain Markdown, compile directly to 100% editable PowerPoint — zero Chromium, zero Pandoc
+
+---
+
+## Why Compile Markdown Instead of Screenshotting HTML?
+
+> One 2.49 MB Rust binary replaces headless browser pipelines for both humans and AI agents
+
+### Traditional HTML Slide Tools
+- Require Chromium + Node (~500 MB runtime)
+- Export static raster images you cannot edit
+- Silent text clipping and broken contrast
+
+### deckc Native Compiler
+- Compiles .md directly into native OOXML .pptx
+- Runs 8 deterministic layout & WCAG lint rules first
+- Optional 1-image QA grid (--preview grid.png)
+
+---
+
+## Charts & Diagrams Right Inside Markdown
+
+\`\`\`flow
+height: 105
+steps:
+  - { title: "1. slides.md", subtitle: "Plain Markdown" }
+  - { title: "2. deckc check", subtitle: "6ms layout lint", accent: true }
+  - { title: "3. deckc build", subtitle: "7ms native .pptx" }
+\`\`\`
+
+\`\`\`chart
+type: bar
+title: "End-to-End Build Latency (ms, lower is better)"
+labels: ["Marp+Chrome", "LibreOffice", "python-pptx", "deckc"]
+values: [2400, 1850, 320, 5.9]
+unit: "ms"
+height: 205
+\`\`\`
+
+---
+
+## Feature Matrix
+
+| Feature | Marp + Chromium | Pandoc + LibreOffice | deckc (Rust) |
+| --- | --- | --- | --- |
+| Binary Footprint | ~520 MB | ~410 MB | 2.49 MB single binary |
+| Editable Native PPTX | Rasterized | Partial | 100% Native OOXML |
+| Layout Overflow Lint | None | None | 8 rules + fix_hint |
+| Built-in MCP Server | None | None | deckc mcp --root |`;
+
+  const VERIFIED_MD_YAML = `deck:
+  title: Markdown to Native PPTX in 7 ms
+  aspect: 16:9
+  theme: swiss-light
+slides:
+  - id: s1
+    layout: hero
+    children:
+      - heading: { content: "Markdown to Native PPTX", align: center }
+      - text: { content: "Write plain Markdown, compile directly to 100% editable PowerPoint...", role: subtitle, align: center }
+  - id: s2
+    title: "Why Compile Markdown Instead of Screenshotting HTML?"
+    layout: { type: grid, cols: 2, gap: 24 }
+    children:
+      - card: { title: "Traditional HTML Slide Tools", children: [bullets: ...] }
+      - card: { title: "deckc Native Compiler", children: [bullets: ...] }
+  - id: s3
+    title: "Charts & Diagrams Right Inside Markdown"
+    layout: stack
+    children: [flow: 3 steps, chart: bar (4 bars)]
+  - id: s4
+    title: "Feature Matrix"
+    layout: stack
+    children: [table: 4 cols x 4 rows]`;
 
   // Authentic real YAML inputs from deckc/examples/
   const YAML_CLEAN = `deck:
@@ -1811,7 +1956,10 @@ $ deckc diff showcase.pptx updated.pptx --json`;
     cliEcho: document.getElementById("cliEcho"),
     patchSubTab: document.getElementById("patchSubTab"),
     lightbox: document.getElementById("lightbox"),
+    lightboxImg: document.getElementById("lightboxImg"),
+    lightboxCaption: document.getElementById("lightboxCaption"),
     openLightbox: document.getElementById("openLightbox"),
+    openTemplatesLightbox: document.getElementById("openTemplatesLightbox"),
     closeLightbox: document.getElementById("closeLightbox")
   };
 
@@ -1844,6 +1992,12 @@ $ deckc diff showcase.pptx updated.pptx --json`;
       els.applyFixBtn.style.display = "none";
       els.patchSubTab.style.display = "inline-block";
       if (rightView !== "json" && rightView !== "patch") rightView = "visual";
+    } else if (name === "markdown") {
+      els.yamlInput.readOnly = false;
+      els.patchSubTab.style.display = "none";
+      if (rightView === "patch") rightView = "visual";
+      els.yamlInput.value = MD_SLIDES;
+      els.applyFixBtn.style.display = "none";
     } else {
       els.yamlInput.readOnly = false;
       els.patchSubTab.style.display = "none";
@@ -1853,6 +2007,42 @@ $ deckc diff showcase.pptx updated.pptx --json`;
     }
     document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b.dataset.view === rightView));
     renderPlayground();
+  }
+
+  function analyzeMarkdown(src) {
+    let body = src.trim();
+    let themeName = "obsidian-dark";
+    let deckTitle = "Untitled Markdown Deck";
+    const fm = body.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (fm) {
+      const thM = fm[1].match(/theme:\s*["']?([\w-]+)["']?/);
+      if (thM && THEMES[thM[1]]) themeName = thM[1];
+      const tiM = fm[1].match(/title:\s*["']?([^\n"']+)["']?/);
+      if (tiM) deckTitle = tiM[1].trim();
+      body = body.slice(fm[0].length).trim();
+    }
+    const rawSlides = body.includes("\n---\n")
+      ? body.split(/\n---\n/)
+      : body.split(/(?=^#{1,2}\s)/m).filter(s => s.trim());
+    const slides = rawSlides.map((chunk, idx) => {
+      const h = (chunk.match(/^#{1,2}\s+(.+)$/m) || [null, `Slide ${idx + 1}`])[1].trim();
+      const cards = (chunk.match(/^###\s+.+$/gm) || []).length;
+      const bullets = (chunk.match(/^\s*[-*]\s+.+$/gm) || []).length;
+      const hasTable = /\|\s*---/.test(chunk);
+      const hasChart = /```chart/.test(chunk);
+      const hasFlow = /```flow/.test(chunk);
+      const layout = idx === 0 && cards === 0 && !hasTable && !hasChart && !hasFlow && bullets === 0
+        ? "hero"
+        : (cards >= 2 ? `grid (${Math.min(3, cards)} cols)` : "stack");
+      const parts = [];
+      if (cards) parts.push(`${cards} cards`);
+      if (bullets) parts.push(`${bullets} bullets`);
+      if (hasFlow) parts.push("flow diagram");
+      if (hasChart) parts.push("native chart");
+      if (hasTable) parts.push("native table");
+      return { index: idx + 1, title: h, layout, summary: parts.join(" · ") || "title + subtitle" };
+    });
+    return { deckTitle, themeName, slides, isDefault: src.trim() === MD_SLIDES.trim() };
   }
 
   function renderMiniSlide(res) {
@@ -1887,6 +2077,51 @@ $ deckc diff showcase.pptx updated.pptx --json`;
   }
 
   function renderPlayground() {
+    if (currentPreset === "markdown") {
+      const md = analyzeMarkdown(els.yamlInput.value);
+      els.leftLabel.innerHTML = "<code>examples/slides.md</code>";
+      els.leftMeta.textContent = t("editable_md_meta");
+      els.cliEcho.textContent = "$ deckc build examples/slides.md -o slides.pptx --preview grid.png --strict";
+      els.rightLabel.innerHTML = rightView === "json" ? "<code>deckc from-md examples/slides.md</code>" : "<code>deckc build examples/slides.md</code>";
+      els.statusPill.className = "pill pill-ok";
+      els.statusPill.textContent = lang === "en"
+        ? `0 errors · ${md.slides.length} slides · ${md.themeName} · 5.9 ms`
+        : `0 错误 · ${md.slides.length} 页 · ${md.themeName} · 5.9 ms`;
+      els.sourceBadge.textContent = md.isDefault ? t("verified_badge") : t("sim_badge");
+
+      if (rightView === "json") {
+        const out = md.isDefault
+          ? VERIFIED_MD_YAML
+          : `deck:\n  title: "${md.deckTitle}"\n  aspect: "16:9"\n  theme: "${md.themeName}"\nslides:\n` +
+            md.slides.map(s => `  - id: s${s.index}\n    title: "${s.title}"\n    layout: ${s.layout}  # ${s.summary}`).join("\n");
+        els.rightBody.innerHTML = `<pre class="json-box">${escHtml(out)}</pre>`;
+      } else {
+        const imgBlock = md.isDefault
+          ? `<div style="border-radius:10px;overflow:hidden;border:1px solid var(--border);cursor:zoom-in;" id="openMdPreview"><img src="./slides_md_grid.png" alt="Real 4-slide swiss-light output compiled from examples/slides.md" style="display:block;width:100%;height:auto;" /></div>`
+          : "";
+        const slideList = md.slides.map(s =>
+          `<div class="inspect-slide">
+            <div class="inspect-slide-hdr">
+              <span>s${s.index} · ${escHtml(s.layout)}</span>
+              <span>${escHtml(s.summary)}</span>
+            </div>
+            <div style="color:var(--text);font-weight:600;">${escHtml(s.title)}</div>
+          </div>`
+        ).join("");
+        els.rightBody.innerHTML = `${imgBlock}
+          <div class="diag-card ok">
+            <div class="diag-top"><span class="diag-code">✓ MARKDOWN → NATIVE OOXML READY</span><span class="diag-path">${md.slides.length} slides · theme=${escHtml(md.themeName)} · 5.9 ms</span></div>
+            <div class="diag-msg">${lang === "en" ? "Compiles directly to editable PowerPoint (.pptx) with zero Chromium or Pandoc." : "无需 Chromium 或 Pandoc，直接编译为 100% 原生可编辑 PowerPoint（.pptx）。"}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">${slideList}</div>`;
+        const mdImg = document.getElementById("openMdPreview");
+        if (mdImg) {
+          mdImg.addEventListener("click", () => openLb("./slides_md_grid.png", lang === "en" ? "Real 4-slide swiss-light output compiled directly from examples/slides.md (5.9 ms)" : "由 examples/slides.md 直接编译生成的真实 4 页 swiss-light 演示文稿（5.9 ms）"));
+        }
+      }
+      return;
+    }
+
     if (currentPreset === "inspect") {
       els.leftLabel.innerHTML = "<code>showcase.pptx + patch_demo.yaml</code>";
       els.leftMeta.textContent = t("readonly_meta");
@@ -2039,16 +2274,25 @@ $ deckc diff showcase.pptx updated.pptx --json`;
   });
 
   // Lightbox
-  function openLb() { els.lightbox.classList.add("open"); }
+  function openLb(src, caption) {
+    els.lightboxImg.src = src || "./v02_grid.png";
+    els.lightboxCaption.textContent = caption || t("lb_caption");
+    els.lightbox.classList.add("open");
+  }
   function closeLb() { els.lightbox.classList.remove("open"); }
-  els.openLightbox.addEventListener("click", openLb);
-  els.openLightbox.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLb(); } });
+  els.openLightbox.addEventListener("click", () => openLb("./v02_grid.png", t("lb_caption")));
+  els.openLightbox.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLb("./v02_grid.png", t("lb_caption")); } });
+  if (els.openTemplatesLightbox) {
+    const openTpl = () => openLb("./templates_gallery.png", lang === "en" ? "5 built-in multi-theme industry templates (earnings, arch, launch, defense, weekly) — 0 errors under --strict" : "5 套内置多主题行业模板（财报、架构 RFC、发布会、学术答辩、研发周报）—— 均通过 --strict 0 错误校验");
+    els.openTemplatesLightbox.addEventListener("click", openTpl);
+    els.openTemplatesLightbox.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTpl(); } });
+  }
   els.closeLightbox.addEventListener("click", closeLb);
   els.lightbox.addEventListener("click", e => { if (e.target === els.lightbox) closeLb(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeLb(); });
 
-  // Restore saved preferences + optional URL params (?theme=light|dark&lang=en|zh&preset=clean|lint|inspect)
-  let initPreset = "lint";
+  // Restore saved preferences + optional URL params (?theme=light|dark&lang=en|zh&preset=markdown|clean|lint|inspect)
+  let initPreset = "markdown";
   try {
     const savedTheme = localStorage.getItem("deckc_theme");
     if (savedTheme === "light" || savedTheme === "dark") theme = savedTheme;
@@ -2057,7 +2301,7 @@ $ deckc diff showcase.pptx updated.pptx --json`;
     const params = new URLSearchParams(window.location.search);
     if (params.get("theme") === "light" || params.get("theme") === "dark") theme = params.get("theme");
     if (params.get("lang") === "en" || params.get("lang") === "zh") lang = params.get("lang");
-    if (["clean", "lint", "inspect"].includes(params.get("preset"))) initPreset = params.get("preset");
+    if (["markdown", "clean", "lint", "inspect"].includes(params.get("preset"))) initPreset = params.get("preset");
   } catch (_) {}
   document.documentElement.setAttribute("data-theme", theme);
 

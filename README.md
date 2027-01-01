@@ -86,7 +86,7 @@ deckc init sync.yaml --template weekly   # swiss-light engineering sprint weekly
 
 ## Connect Your AI Agent (Built-in MCP Server)
 
-`deckc v0.4.0` ships a **zero-dependency stdio JSON-RPC 2.0 MCP server** inside the same 2.4 MB binary. Add it to Claude Code, Cursor, Codex, or Claude Desktop:
+`deckc` ships a **zero-dependency stdio JSON-RPC 2.0 MCP server** inside the same 2.5 MB binary. Add it to Claude Code, Cursor, Codex, or Claude Desktop:
 
 ```json
 {
@@ -142,7 +142,7 @@ Binary size: **2.49 MB** (`2,614,992` bytes, macOS arm64, `opt-level = "z"`, LTO
 
 | Metric | Slidev / Marp + Chromium | LibreOffice Headless | `python-pptx` | **`deckc` (Rust)** |
 | :--- | :---: | :---: | :---: | :---: |
-| **Runtime Footprint** | ~520 MB | ~410 MB | ~85 MB | **2.40 MB single binary** |
+| **Runtime Footprint** | ~520 MB | ~410 MB | ~85 MB | **2.49 MB single binary** |
 | **PPTX Build (4–6 slides)** | ~2–3 s *(browser boot)* | ~1.5–2 s | ~300 ms *(Python startup)* | **~7–12 ms CLI** |
 | **Deterministic Layout Lint** | None | None | None | **8 rules + `fix_hint`** |
 | **Native Editable PPTX** | Mostly raster | Partial | Yes | **100% Native OOXML** |
@@ -188,7 +188,7 @@ cd deckc
 cargo build --release
 ```
 
-The standalone binary is at `target/release/deckc` (~2.3 MB).
+The standalone binary is at `target/release/deckc` (~2.5 MB).
 
 ### Install as an Agent Skill
 
@@ -272,7 +272,7 @@ Run `deckc check examples/bad_deck.yaml --json` on a broken deck and `deckc` ret
 
 ---
 
-## Supported Primitives (v0.3)
+## Supported Primitives (v0.5)
 
 - **Layouts**: `hero`, `stack`, `row`, `col`, `grid` (powered by pure-Rust `taffy` Flexbox/Grid)
 - **Themes**: `obsidian-dark`, `swiss-light`, `editorial`

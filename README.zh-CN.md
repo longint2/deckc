@@ -86,7 +86,7 @@ deckc init sync.yaml --template weekly   # swiss-light 研发周报与迭代复�
 
 ## 一行接入 AI Agent（内置零依赖 MCP Server）
 
-`deckc v0.4.0` 在同一个 2.4 MB 二进制里直接内置了标准 **stdio JSON-RPC 2.0 MCP Server**，无需 Node/Python 运行时即可接入 Claude Code、Cursor、Codex 或 Claude Desktop：
+`deckc` 在同一个 2.5 MB 二进制里直接内置了标准 **stdio JSON-RPC 2.0 MCP Server**，无需 Node/Python 运行时即可接入 Claude Code、Cursor、Codex 或 Claude Desktop：
 
 ```json
 {
@@ -122,26 +122,27 @@ cargo build --release
 python3 bench/run_bench.py
 ```
 
-### `deckc v0.4.0` 端到端 CLI 耗时（含操作系统进程启动开销）
+### `deckc v0.5.0` 端到端 CLI 耗时（含操作系统进程启动开销）
 
-单文件二进制体积：**2.40 MB**（`2,515,312` 字节，macOS arm64，`opt-level = "z"`，LTO + strip，已含 CLI、6 套模板、`resvg` 渲染器与内置 MCP Server）。
+单文件二进制体积：**2.49 MB**（`2,614,992` 字节，macOS arm64，`opt-level = "z"`，LTO + strip，已含 CLI、Markdown 编译器、6 套模板、`resvg` 渲染器与内置 MCP Server）。
 
 | 操作 | 输入 | 中位数 (ms) | p95 (ms) |
 | :--- | :--- | ---: | ---: |
-| `check`（4 页，0 错误） | `examples/demo.yaml` | **6.10** | 6.60 |
-| `check`（拦截 `E001`/`E003`） | `examples/bad_deck.yaml` | **5.37** | 5.99 |
-| `build` 仅生成 PPTX（4 页） | `examples/demo.yaml` | **7.06** | 7.75 |
-| `build` 仅生成 PPTX（6 页 + 嵌入 PNG） | `examples/v02_showcase.yaml` | **12.13** | 12.98 |
-| `build` PPTX + PNG 视觉网格（4 页） | `examples/demo.yaml --preview` | **387.63** *(含字体加载与 `resvg`)* | 429.39 |
-| `inspect` 反向解析现有 `.pptx`（6 页） | `showcase.pptx` | **5.23** | 5.40 |
-| `patch` 无损 XML 补丁 | `examples/patch_demo.yaml` | **11.09** | 13.34 |
-| `diff` 两份 `.pptx` 对比（6 页） | `showcase.pptx` vs `patched.pptx` | **8.11** | 9.00 |
+| `check`（4 页，0 错误） | `examples/demo.yaml` | **8.03** | 11.47 |
+| `check`（拦截 `E001`/`E003`） | `examples/bad_deck.yaml` | **7.70** | 11.32 |
+| `build` 仅生成 PPTX（4 页） | `examples/demo.yaml` | **8.76** | 12.71 |
+| `build` 从 Markdown 编译 PPTX（4 页） | `examples/slides.md` | **5.90** *(可用 `run_bench.py` 复现)* | ~10 |
+| `build` 仅生成 PPTX（6 页 + 嵌入 PNG） | `examples/v02_showcase.yaml` | **14.06** | 15.68 |
+| `build` PPTX + PNG 视觉网格（4 页） | `examples/demo.yaml --preview` | **488.62** *(含字体加载与 `resvg`)* | 643.03 |
+| `inspect` 反向解析现有 `.pptx`（6 页） | `showcase.pptx` | **6.51** | 8.16 |
+| `patch` 无损 XML 补丁 | `examples/patch_demo.yaml` | **15.07** | 22.29 |
+| `diff` 两份 `.pptx` 对比（6 页） | `showcase.pptx` vs `patched.pptx` | **11.79** | 19.46 |
 
 ### 与传统无头方案的架构对比
 
 | 指标 | Slidev / Marp + Chromium | LibreOffice Headless | `python-pptx` | **`deckc` (Rust)** |
 | :--- | :---: | :---: | :---: | :---: |
-| **运行时体积** | ~520 MB | ~410 MB | ~85 MB | **2.40 MB 单文件二进制** |
+| **运行时体积** | ~520 MB | ~410 MB | ~85 MB | **2.49 MB 单文件二进制** |
 | **PPTX 构建（4–6 页）** | ~2–3 s *(含浏览器启动)* | ~1.5–2 s | ~300 ms *(含 Python 启动)* | **~7–12 ms CLI** |
 | **确定性排版 Lint** | 无 | 无 | 无 | **8 条规则 + `fix_hint`** |
 | **原生可编辑 PPTX** | 多为栅格图 | 部分支持 | 支持 | **100% 原生 OOXML** |
@@ -187,7 +188,7 @@ cd deckc
 cargo build --release
 ```
 
-编译生成的独立可执行文件位于 `target/release/deckc`（约 2.3 MB）。
+编译生成的独立可执行文件位于 `target/release/deckc`（约 2.5 MB）。
 
 ### 安装为 Agent Skill
 
@@ -271,7 +272,7 @@ deckc diff showcase.pptx updated.pptx
 
 ---
 
-## 支持的排版原语（v0.3）
+## 支持的排版原语（v0.5）
 
 - **布局（Layouts）**：`hero`、`stack`、`row`、`col`、`grid`（由纯 Rust 引擎 `taffy` 提供 Flexbox/Grid 布局计算）
 - **主题（Themes）**：`obsidian-dark`、`swiss-light`、`editorial`
