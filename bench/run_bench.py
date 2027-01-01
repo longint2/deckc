@@ -133,6 +133,13 @@ def main() -> None:
                 (0,),
             ),
             (
+                "build PPTX from Markdown (4 slides)",
+                "examples/slides.md",
+                [str(deckc_bin), "build", "examples/slides.md", "-o", str(demo_pptx)],
+                args.runs,
+                (0,),
+            ),
+            (
                 "build PPTX only (6 slides + PNG embed)",
                 "examples/v02_showcase.yaml",
                 [str(deckc_bin), "build", "examples/v02_showcase.yaml", "-o", str(showcase_pptx)],

@@ -3,6 +3,7 @@ mod inspect;
 mod ir;
 mod layout;
 mod linter;
+mod markdown;
 mod mcp;
 mod patch;
 mod pptx;
@@ -48,13 +49,19 @@ enum Commands {
         #[arg(long)]
         root: Option<PathBuf>,
     },
-    /// Run deterministic layout, overflow, contrast, and balance checks
+    /// Convert a Markdown (.md) deck into editable deckc YAML IR
+    FromMd {
+        input: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// Run deterministic layout, overflow, contrast, and balance checks (supports .yaml and .md)
     Check {
         input: PathBuf,
         #[arg(long)]
         json: bool,
     },
-    /// Compile deck YAML into native editable .pptx (and optional 1-image grid preview)
+    /// Compile deck YAML or Markdown (.md) into native editable .pptx (and optional 1-image grid preview)
     Build {
         input: PathBuf,
         #[arg(short, long, default_value = "out.pptx")]
@@ -89,11 +96,26 @@ enum Commands {
     },
 }
 
+fn is_markdown_path(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .map(|ext| matches!(ext.to_lowercase().as_str(), "md" | "markdown" | "mdx"))
+        .unwrap_or(false)
+}
+
 fn load_deck(path: &PathBuf) -> Result<ir::DeckFile, String> {
     let content = fs::read_to_string(path)
         .map_err(|e| format!("Cannot read {}: {}", path.display(), e))?;
-    serde_yaml::from_str(&content)
-        .map_err(|e| format!("Invalid deck YAML ({}): {}", path.display(), e))
+    if is_markdown_path(path) {
+        let default_title = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("Untitled Deck");
+        markdown::parse_markdown_deck(&content, default_title)
+    } else {
+        serde_yaml::from_str(&content)
+            .map_err(|e| format!("Invalid deck YAML ({}): {}", path.display(), e))
+    }
 }
 
 fn main() {
@@ -138,6 +160,42 @@ fn main() {
             if let Err(e) = mcp::run_stdio(root) {
                 eprintln!("MCP server error: {}", e);
                 process::exit(1);
+            }
+        }
+        Commands::FromMd { input, output } => {
+            let content = match fs::read_to_string(&input) {
+                Ok(c) => c,
+                Err(e) => {
+                    eprintln!("Cannot read {}: {}", input.display(), e);
+                    process::exit(2);
+                }
+            };
+            let default_title = input
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("Untitled Deck");
+            let deck = match markdown::parse_markdown_deck(&content, default_title) {
+                Ok(d) => d,
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    process::exit(2);
+                }
+            };
+            let yaml = serde_yaml::to_string(&deck).unwrap();
+            if let Some(out_path) = output {
+                if let Err(e) = fs::write(&out_path, &yaml) {
+                    eprintln!("Error writing {}: {}", out_path.display(), e);
+                    process::exit(1);
+                }
+                println!(
+                    "Converted {} ({} slides) -> {} in {:.1}ms",
+                    input.display(),
+                    deck.slides.len(),
+                    out_path.display(),
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+            } else {
+                print!("{}", yaml);
             }
         }
         Commands::Check { input, json } => {
@@ -631,5 +689,52 @@ slides:
         assert_eq!(same_json["result"]["isError"], true);
 
         let _ = fs::remove_dir_all(&root_dir);
+    }
+
+    #[test]
+    fn markdown_slides_parse_lint_build_and_roundtrip_yaml() {
+        let md = fs::read_to_string("examples/slides.md").expect("examples/slides.md present");
+        let deck = markdown::parse_markdown_deck(&md, "Slides").expect("valid markdown deck");
+        assert_eq!(deck.deck.theme, "swiss-light");
+        assert_eq!(deck.slides.len(), 4);
+
+        let fonts = font::FontMetrics::load_system();
+        let laid_out = layout::layout_deck(&deck, &fonts);
+        let report = linter::lint_deck(&laid_out);
+        assert_eq!(report.errors, 0, "slides.md errors: {:?}", report.diagnostics);
+        assert_eq!(report.warnings, 0, "slides.md warnings: {:?}", report.diagnostics);
+
+        // Round-trip serialize to deckc YAML and re-parse
+        let yaml_str = serde_yaml::to_string(&deck).expect("serialize to yaml");
+        let reparsed: ir::DeckFile =
+            serde_yaml::from_str(&yaml_str).expect("reparse generated yaml");
+        assert_eq!(reparsed.slides.len(), 4);
+
+        // Also verify heading-based splitting when no `---` separators exist
+        let doc_md = "# Doc Title\n\nIntro tagline\n\n## Architecture\n\n- Point A\n- Point B\n";
+        let doc_deck = markdown::parse_markdown_deck(doc_md, "Doc").expect("doc split");
+        assert_eq!(doc_deck.slides.len(), 2);
+
+        // Verify MCP accepts inline markdown directly
+        let resp = mcp::handle_request_line(
+            &serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": 99,
+                "method": "tools/call",
+                "params": {
+                    "name": "deck_check",
+                    "arguments": { "markdown": md }
+                }
+            })
+            .to_string(),
+            None,
+        )
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&resp).unwrap();
+        assert_eq!(v["result"]["isError"], false);
+        assert!(v["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("\"errors\": 0"));
     }
 }

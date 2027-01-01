@@ -1,4 +1,4 @@
-# `deckc` — Agent 原生的无头 PPT 编译器
+# `deckc` — 纯 Rust Markdown / YAML 原生 `.pptx` 编译器
 
 [![CI](https://github.com/longint2/deckc/actions/workflows/ci.yml/badge.svg)](https://github.com/longint2/deckc/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/longint2/deckc?style=flat-square&color=10B981)](https://github.com/longint2/deckc/releases/latest)
@@ -7,8 +7,8 @@
 
 [English](README.md) · **简体中文** · **[在线交互式演示 ↗](https://longint2.github.io/deckc/)** · [Rust 架构实现实录 (EN)](https://longint2.github.io/deckc/architecture.html)
 
-> **2.4 MB 单体 Rust 可执行文件。无需 Chromium、无需 Node、无需 Python、无需 LibreOffice。**  
-> 在约 7 ms 内将简洁的声明式 YAML 编译为 **100% 原生可编辑的 `.pptx`** —— 内置确定性排版 Lint（附带 `fix_hint`）、5 套多主题行业模板、单图整套幻灯片视觉 QA 网格预览、存量 `.pptx` 反向解析/无损补丁/Diff，以及**内置零依赖 stdio MCP Server**（`deckc mcp --root`）。
+> **2.5 MB 单体 Rust 可执行文件。无需 Chromium、无需 Node、无需 Python、无需 Pandoc、无需 LibreOffice。**  
+> 在约 8 ms 内将标准 **Markdown（`.md`）** 或声明式 **YAML** 直接编译为 **100% 原生可编辑的 `.pptx`** —— 内置确定性排版 Lint（附带 `fix_hint`）、5 套多主题行业模板、单图全册视觉 QA 网格预览、存量 `.pptx` 反向解析/无损补丁/Diff，以及**内置零依赖 stdio MCP Server**（`deckc mcp --root`）。
 
 ![deckc 确定性 Lint、编译预览与无损 Patch/Diff 闭环演示](assets/demo.gif)
 
@@ -42,6 +42,28 @@ deckc build deck.yaml -o out.pptx --preview grid.png
    ├──► out.pptx   (100% 原生可编辑 OOXML 形状、图表、表格、图片)
    └──► grid.png   (仅需 1 张图的视觉 Token 成本即可审阅整套幻灯片)
 ```
+
+---
+
+## 直接将标准 Markdown 编译为原生可编辑 `.pptx`（v0.5.0）
+
+手头已有 Marp 风格（`---` 分页）的 Markdown 讲稿，或者一份普通 `README.md` / 设计文档？`deckc` 可零依赖直接校验并编译为原生 PowerPoint：
+
+```bash
+# 直接校验并编译 Markdown 为 100% 原生可编辑 .pptx
+deckc check examples/slides.md --json
+deckc build examples/slides.md -o slides.pptx --preview grid.png --strict
+
+# 也可转成完整 deckc YAML 进一步精调版式
+deckc from-md examples/slides.md -o deck.yaml
+```
+
+支持的 Markdown 语法：
+- 可选 YAML frontmatter（`title`、`theme: obsidian-dark|swiss-light|editorial`、`aspect: "16:9"`）
+- `---` 手动分页（若无 `---`，则自动按 `#` / `##` 标题拆页）
+- 同一页内 2–3 个 `### 卡片标题` 自动通过 `taffy` 排成双列/三列卡片网格
+- 标准 GFM 表格直接转原生 PowerPoint 表格；`![说明](path.png)` 自动嵌入图片
+- 支持在 Markdown 内直接写 ```` ```chart ```` 与 ```` ```flow ```` 代码块生成原生矢量图表和流程图
 
 ---
 

@@ -24,6 +24,10 @@ jobs:
           ./target/release/deckc schema > /dev/null
           ./target/release/deckc templates --json > /dev/null
           ./target/release/deckc check examples/demo.yaml
+          ./target/release/deckc check examples/slides.md
+          ./target/release/deckc from-md examples/slides.md -o /tmp/from_md.yaml
+          ./target/release/deckc check /tmp/from_md.yaml
+          ./target/release/deckc build examples/slides.md -o /tmp/md_smoke.pptx --strict
           ./target/release/deckc build examples/v02_showcase.yaml -o /tmp/smoke.pptx
           ./target/release/deckc inspect /tmp/smoke.pptx --json > /dev/null
           ./target/release/deckc patch /tmp/smoke.pptx --ops examples/patch_demo.yaml -o /tmp/smoke_patched.pptx

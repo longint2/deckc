@@ -1,4 +1,4 @@
-# `deckc` — The Agent-Native Headless PPT Compiler
+# `deckc` — Pure-Rust Markdown & YAML to Native `.pptx` Compiler
 
 [![CI](https://github.com/longint2/deckc/actions/workflows/ci.yml/badge.svg)](https://github.com/longint2/deckc/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/longint2/deckc?style=flat-square&color=10B981)](https://github.com/longint2/deckc/releases/latest)
@@ -7,8 +7,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **[Interactive Live Demo ↗](https://longint2.github.io/deckc/)** · [Rust Architecture Walkthrough](https://longint2.github.io/deckc/architecture.html)
 
-> **2.4 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero LibreOffice.**  
-> Compile concise declarative YAML into **100% native editable `.pptx`** in ~7 ms — with deterministic layout linting (`fix_hint` included), 5 built-in multi-theme templates, 1-image full-deck visual QA grids, lossless `.pptx` `inspect` / `patch` / `diff`, and a **built-in stdio MCP server** (`deckc mcp --root`).
+> **2.5 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero Pandoc, zero LibreOffice.**  
+> Compile plain **Markdown (`.md`)** or declarative **YAML** into **100% native editable `.pptx`** in ~8 ms — with deterministic layout linting (`fix_hint` included), 5 built-in multi-theme templates, 1-image full-deck visual QA grids, lossless `.pptx` `inspect` / `patch` / `diff`, and a **built-in stdio MCP server** (`deckc mcp --root`).
 
 ![deckc closed-loop lint, build, preview, and patch/diff demo](assets/demo.gif)
 
@@ -42,6 +42,28 @@ deckc build deck.yaml -o out.pptx --preview grid.png
    ├──► out.pptx   (100% native editable OOXML shapes, charts, tables, images)
    └──► grid.png   (1 image token cost to visually review the entire deck)
 ```
+
+---
+
+## Compile Plain Markdown Directly to Native `.pptx` (v0.5.0)
+
+Already have a Markdown slide deck (Marp-style `---` separators) or a regular `README.md` / design doc? `deckc` compiles `.md` directly with zero browser or Pandoc dependency:
+
+```bash
+# Lint & compile Markdown directly into 100% native editable PowerPoint
+deckc check examples/slides.md --json
+deckc build examples/slides.md -o slides.pptx --preview grid.png --strict
+
+# Or convert Markdown into full deckc YAML for fine-grained tuning
+deckc from-md examples/slides.md -o deck.yaml
+```
+
+Supported Markdown syntax:
+- Optional YAML frontmatter (`title`, `theme: obsidian-dark|swiss-light|editorial`, `aspect: "16:9"`)
+- `---` slide breaks (or automatic splitting on `#` / `##` headings if no `---` is present)
+- `### Card Title` sections automatically arrange into 2- or 3-column `taffy` card grids
+- Standard GFM pipe tables → native PowerPoint tables; `![caption](path.png)` → embedded images
+- Fenced ```` ```chart ```` and ```` ```flow ```` blocks → native vector charts and flow diagrams
 
 ---
 
@@ -100,20 +122,21 @@ cargo build --release
 python3 bench/run_bench.py
 ```
 
-### End-to-end `deckc v0.4.0` CLI timings (includes OS subprocess startup)
+### End-to-end `deckc v0.5.0` CLI timings (includes OS subprocess startup)
 
-Binary size: **2.40 MB** (`2,515,312` bytes, macOS arm64, `opt-level = "z"`, LTO + stripped — includes CLI, 6 templates, `resvg` renderer, and stdio MCP server).
+Binary size: **2.49 MB** (`2,614,992` bytes, macOS arm64, `opt-level = "z"`, LTO + stripped — includes CLI, Markdown compiler, 6 templates, `resvg` renderer, and stdio MCP server).
 
 | Operation | Input | Median (ms) | p95 (ms) |
 | :--- | :--- | ---: | ---: |
-| `check` (4 slides, 0 errors) | `examples/demo.yaml` | **6.10** | 6.60 |
-| `check` (catches `E001`/`E003`) | `examples/bad_deck.yaml` | **5.37** | 5.99 |
-| `build` PPTX only (4 slides) | `examples/demo.yaml` | **7.06** | 7.75 |
-| `build` PPTX only (6 slides + PNG embed) | `examples/v02_showcase.yaml` | **12.13** | 12.98 |
-| `build` PPTX + PNG QA grid (4 slides) | `examples/demo.yaml --preview` | **387.63** *(font scan + `resvg`)* | 429.39 |
-| `inspect` existing `.pptx` (6 slides) | `showcase.pptx` | **5.23** | 5.40 |
-| `patch` existing `.pptx` (lossless XML) | `examples/patch_demo.yaml` | **11.09** | 13.34 |
-| `diff` two `.pptx` decks (6 slides) | `showcase.pptx` vs `patched.pptx` | **8.11** | 9.00 |
+| `check` (4 slides, 0 errors) | `examples/demo.yaml` | **8.03** | 11.47 |
+| `check` (catches `E001`/`E003`) | `examples/bad_deck.yaml` | **7.70** | 11.32 |
+| `build` PPTX only (4 slides) | `examples/demo.yaml` | **8.76** | 12.71 |
+| `build` PPTX from Markdown (4 slides) | `examples/slides.md` | **~9** *(reproducible via `run_bench.py`)* | ~12 |
+| `build` PPTX only (6 slides + PNG embed) | `examples/v02_showcase.yaml` | **14.06** | 15.68 |
+| `build` PPTX + PNG QA grid (4 slides) | `examples/demo.yaml --preview` | **488.62** *(font scan + `resvg`)* | 643.03 |
+| `inspect` existing `.pptx` (6 slides) | `showcase.pptx` | **6.51** | 8.16 |
+| `patch` existing `.pptx` (lossless XML) | `examples/patch_demo.yaml` | **15.07** | 22.29 |
+| `diff` two `.pptx` decks (6 slides) | `showcase.pptx` vs `patched.pptx` | **11.79** | 19.46 |
 
 ### Architecture comparison vs. legacy headless stacks
 

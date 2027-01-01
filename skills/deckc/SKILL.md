@@ -28,7 +28,7 @@ If `deckc` is not installed, ask the user before installing. Supported installat
   cd deckc && cargo build --release --locked
   ```
 
-> **Note:** Prebuilt `v0.4.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `check`, `build`, `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`).
+> **Note:** Prebuilt `v0.5.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `from-md`, `check` (YAML/Markdown), `build` (YAML/Markdown), `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`).
 
 ## Core Workflow: Creating a New Deck
 

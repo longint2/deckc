@@ -1,4 +1,4 @@
-use crate::{font, inspect, ir, layout, linter, patch, pptx, preview, templates};
+use crate::{font, inspect, ir, layout, linter, markdown, patch, pptx, preview, templates};
 use base64::Engine as _;
 use serde_json::{json, Value};
 use std::fs;
@@ -158,9 +158,13 @@ fn tool_definitions() -> Value {
                         "type": "string",
                         "description": "Inline deck YAML content (preferred for fast self-correction loops)"
                     },
+                    "markdown": {
+                        "type": "string",
+                        "description": "Inline Markdown (.md) slide deck content (alternative to yaml)"
+                    },
                     "input_path": {
                         "type": "string",
-                        "description": "Path to a deck YAML file (alternative to inline yaml)"
+                        "description": "Path to a deck .yaml or .md file (alternative to inline yaml/markdown)"
                     }
                 }
             }
@@ -175,9 +179,13 @@ fn tool_definitions() -> Value {
                         "type": "string",
                         "description": "Inline deck YAML content"
                     },
+                    "markdown": {
+                        "type": "string",
+                        "description": "Inline Markdown (.md) slide deck content"
+                    },
                     "input_path": {
                         "type": "string",
-                        "description": "Path to a deck YAML file (alternative to inline yaml)"
+                        "description": "Path to a deck .yaml or .md file (alternative to inline yaml/markdown)"
                     },
                     "output_path": {
                         "type": "string",
@@ -372,14 +380,26 @@ fn resolve_path(raw: &str, root: Option<&Path>, must_exist: bool) -> Result<Path
 fn load_deck_from_args(args: &Value, root: Option<&Path>) -> Result<ir::DeckFile, String> {
     if let Some(yaml) = args.get("yaml").and_then(|v| v.as_str()) {
         serde_yaml::from_str(yaml).map_err(|e| format!("Invalid deck YAML: {}", e))
+    } else if let Some(md) = args.get("markdown").and_then(|v| v.as_str()) {
+        markdown::parse_markdown_deck(md, "Untitled Deck")
     } else if let Some(path_str) = args.get("input_path").and_then(|v| v.as_str()) {
         let p = resolve_path(path_str, root, true)?;
         let content =
             fs::read_to_string(&p).map_err(|e| format!("Cannot read {}: {}", p.display(), e))?;
-        serde_yaml::from_str(&content)
-            .map_err(|e| format!("Invalid deck YAML ({}): {}", p.display(), e))
+        let is_md = p
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|ext| matches!(ext.to_lowercase().as_str(), "md" | "markdown" | "mdx"))
+            .unwrap_or(false);
+        if is_md {
+            let title = p.file_stem().and_then(|s| s.to_str()).unwrap_or("Untitled Deck");
+            markdown::parse_markdown_deck(&content, title)
+        } else {
+            serde_yaml::from_str(&content)
+                .map_err(|e| format!("Invalid deck YAML ({}): {}", p.display(), e))
+        }
     } else {
-        Err("Provide either 'yaml' or 'input_path'".to_string())
+        Err("Provide 'yaml', 'markdown', or 'input_path'".to_string())
     }
 }
 

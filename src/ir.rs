@@ -298,7 +298,7 @@ pub struct ImageSpec {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(from = "RawNode")]
+#[serde(from = "RawNode", into = "RawNode")]
 pub enum Node {
     Heading(TextSpec),
     Text(TextSpec),
@@ -314,7 +314,7 @@ pub enum Node {
     Grid(ContainerSpec),
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(untagged)]
 enum RawNode {
     Heading { heading: TextSpec },
@@ -329,6 +329,25 @@ enum RawNode {
     Row { row: ContainerSpec },
     Col { col: ContainerSpec },
     Grid { grid: ContainerSpec },
+}
+
+impl From<Node> for RawNode {
+    fn from(node: Node) -> Self {
+        match node {
+            Node::Heading(heading) => RawNode::Heading { heading },
+            Node::Text(text) => RawNode::Text { text },
+            Node::Bullets(bullets) => RawNode::Bullets { bullets },
+            Node::Stat(stat) => RawNode::Stat { stat },
+            Node::Card(card) => RawNode::Card { card },
+            Node::Table(table) => RawNode::Table { table },
+            Node::Chart(chart) => RawNode::Chart { chart },
+            Node::Flow(flow) => RawNode::Flow { flow },
+            Node::Image(image) => RawNode::Image { image },
+            Node::Row(row) => RawNode::Row { row },
+            Node::Col(col) => RawNode::Col { col },
+            Node::Grid(grid) => RawNode::Grid { grid },
+        }
+    }
 }
 
 impl From<RawNode> for Node {
