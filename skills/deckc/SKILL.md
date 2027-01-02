@@ -28,11 +28,7 @@ If `deckc` is not installed, ask the user before installing. Supported installat
   cd deckc && cargo build --release --locked
   ```
 
-> **Note:** `v0.6.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `from-md`, `to-md`, `watch` (live-reload SVG preview studio), `check` (YAML/Markdown), `build` (YAML/Markdown + native OOXML speaker notes), `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`, 8 tools).
-- **One-line installer (macOS arm64 / Linux x86_64):**
-  ```bash
-  curl -fsSL https://raw.githubusercontent.com/longint2/deckc/main/install.sh | sh
-  ```
+> **Note:** `v0.6.x` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `from-md`, `to-md`, `watch` (live-reload SVG preview studio), `check` (YAML/Markdown), `build` (YAML/Markdown + native OOXML speaker notes), `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`, 8 tools).
 
 ## Core Workflow: Creating a New Deck
 
