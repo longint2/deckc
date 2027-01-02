@@ -28,7 +28,11 @@ If `deckc` is not installed, ask the user before installing. Supported installat
   cd deckc && cargo build --release --locked
   ```
 
-> **Note:** `v0.5.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `from-md`, `check` (YAML/Markdown), `build` (YAML/Markdown), `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`).
+> **Note:** `v0.6.0` binaries and the Homebrew formula (`longint2/tap/deckc`) include the full command set: `schema`, `templates`, `init --template`, `from-md`, `to-md`, `watch` (live-reload SVG preview studio), `check` (YAML/Markdown), `build` (YAML/Markdown + native OOXML speaker notes), `inspect`, `patch`, `diff`, and built-in stdio MCP server (`deckc mcp --root <dir>`, 8 tools).
+- **One-line installer (macOS arm64 / Linux x86_64):**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/longint2/deckc/main/install.sh | sh
+  ```
 
 ## Core Workflow: Creating a New Deck
 
@@ -44,7 +48,12 @@ deckc build slides.md -o slides.pptx --preview grid.png --strict
 
 # Or convert .md into editable deckc YAML for fine-grained adjustments:
 deckc from-md slides.md -o deck.yaml
+
+# Live-reload browser preview studio (SVGs + real-time linter + speaker notes + 1-click .pptx):
+deckc watch slides.md --port 4173
 ```
+
+Add native PowerPoint speaker notes with `<!-- notes: ... -->` in Markdown or `notes: "..."` on any YAML slide.
 
 ### Option B: Declarative YAML & Built-in Industry Templates
 
@@ -113,6 +122,12 @@ deckc from-md slides.md -o deck.yaml
   deckc patch presentation.pptx --ops patch.yaml -o presentation-updated.pptx --json
   ```
   Check `unmatched_rules` in the JSON report to confirm every intended replacement matched.
+
+- **Reverse-compile any `.pptx` back into editable `deckc` Markdown (`v0.6.0+`):**
+  ```bash
+  deckc to-md presentation.pptx -o slides.md
+  ```
+  Extracts headings, bullets, GFM tables, and native speaker notes (`<!-- notes: ... -->`).
 
 - **Structured slide-by-slide diff (`v0.3.0+`):**
   ```bash
