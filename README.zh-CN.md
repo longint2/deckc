@@ -4,6 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/longint2/deckc?style=flat-square&color=10B981)](https://github.com/longint2/deckc/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![在线演示](https://img.shields.io/badge/Live_Demo-%E4%BA%A4%E4%BA%92%E5%BC%8F%E6%BC%94%E7%BB%83%E5%9C%BA-38BDF8?style=flat-square)](https://longint2.github.io/deckc/)
+[![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.longint2%2Fdeckc-6366F1?style=flat-square)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.longint2%2Fdeckc/versions/latest)
 [![deckc MCP server](https://glama.ai/mcp/servers/longint2/deckc/badges/score.svg)](https://glama.ai/mcp/servers/longint2/deckc)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-longint2-deckc-43aa3748/badge.svg)](https://www.tensorblock.co/mcp/servers/github-longint2-deckc-43aa3748)
 
