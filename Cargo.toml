@@ -14,7 +14,7 @@ exclude = [".github/", "assets/", "bench/", "docs/", "mcpb/"]
 
 [dependencies]
 ab_glyph = "0.2"
-base64 = "0.22"
+base64 = "0.23"
 clap = { version = "4", features = ["derive"] }
 resvg = "0.44"
 roxmltree = "0.20"
