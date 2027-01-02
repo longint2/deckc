@@ -16,7 +16,7 @@ exclude = [".github/", "assets/", "bench/", "docs/", "mcpb/"]
 ab_glyph = "0.2"
 base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
-resvg = "0.44"
+resvg = "0.51"
 roxmltree = "0.20"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
