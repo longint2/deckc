@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>deckc — Pure-Rust Markdown &amp; YAML to Native .pptx Compiler + MCP Server</title>
-<meta name="description" content="2.49 MB single Rust binary. Compile plain Markdown (.md) or YAML into 100% native editable .pptx in ~6–9 ms with deterministic layout linting, 5 templates, 1-image QA grids, and a built-in stdio MCP server." />
+<meta name="description" content="2.6 MB single Rust binary. Compile plain Markdown (.md) or YAML into 100% native editable .pptx in ~8 ms with live preview studio (deckc watch), bidirectional to-md, native speaker notes, deterministic layout linting, 5 templates, 1-image QA grids, and an 8-tool stdio MCP server." />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0F19'/%3E%3Crect x='5' y='7' width='22' height='14' rx='2.5' fill='none' stroke='%2338BDF8' stroke-width='2.2'/%3E%3Crect x='9' y='11' width='6' height='6' rx='1' fill='%23818CF8'/%3E%3Cpath d='M18 12h6M18 16h4M10 25h12' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
 <style>
 :root {
@@ -906,29 +906,29 @@ footer {
   <section class="hero">
     <div class="eyebrow">
       <span class="dot"></span>
-      <span data-i18n="eyebrow">v0.5.0 Release · Native Markdown + YAML · Built-in MCP Server · Pure Rust</span>
+      <span data-i18n="eyebrow">v0.6.1 Release · Live Preview Studio · Bidirectional to-md · Speaker Notes · Official MCP</span>
     </div>
     <h1>
       <span data-i18n="hero_h1_a">Compile Markdown &amp; YAML to</span><br />
       <span class="gradient-text" data-i18n="hero_h1_b">Native Editable .pptx in ~8 ms</span>
     </h1>
     <p class="hero-sub" data-i18n="hero_sub">
-      <strong>2.49 MB single Rust binary.</strong> Zero Chromium, Node, Python, or Pandoc. Compile <code>.md</code> or YAML into 100% editable PowerPoint with deterministic layout linting (<code>fix_hint</code>), 5 multi-theme templates, 1-image QA grids, and a <strong>built-in stdio MCP server</strong>.
+      <strong>2.6 MB single Rust binary.</strong> Zero Chromium, Node, Python, or Pandoc. Compile <code>.md</code> or YAML into 100% editable PowerPoint (with native speaker notes) — plus <code>deckc watch</code> live preview studio, <code>deckc to-md</code> reverse conversion, deterministic layout linting (<code>fix_hint</code>), 5 templates, and an <strong>8-tool stdio MCP server</strong>.
     </p>
 
     <div class="hero-ctas">
       <a class="btn btn-primary" href="#playground" data-i18n="cta_try">Try Interactive Playground ↓</a>
       <a class="btn" href="https://github.com/longint2/deckc" target="_blank" rel="noopener" data-i18n="cta_github">View on GitHub ↗</a>
-      <a class="btn" href="https://github.com/longint2/deckc/releases/latest" target="_blank" rel="noopener" data-i18n="cta_releases">v0.5.0 Prebuilt Binaries</a>
+      <a class="btn" href="https://github.com/longint2/deckc/releases/latest" target="_blank" rel="noopener" data-i18n="cta_releases">v0.6.1 Binaries &amp; .mcpb</a>
     </div>
 
     <div class="install-box">
       <div class="install-tabs" role="tablist">
         <button class="install-tab active" data-install="brew" type="button">Homebrew</button>
+        <button class="install-tab" data-install="curl" type="button">1-Line Install</button>
         <button class="install-tab" data-install="mcp" type="button">MCP Server</button>
-        <button class="install-tab" data-install="curl-mac" type="button">macOS (arm64)</button>
-        <button class="install-tab" data-install="curl-linux" type="button">Linux (x86_64)</button>
         <button class="install-tab" data-install="skill" type="button">Agent Skill</button>
+        <button class="install-tab" data-install="action" type="button">GitHub Action</button>
         <button class="install-tab" data-install="source" type="button">Cargo / Source</button>
       </div>
       <div class="install-body">
@@ -939,7 +939,7 @@ footer {
 
     <div class="metrics">
       <div class="metric-card">
-        <div class="metric-val">2.49 MB</div>
+        <div class="metric-val">2.6 MB</div>
         <div class="metric-lbl" data-i18n="m_size">Single Rust binary</div>
       </div>
       <div class="metric-card">
@@ -951,7 +951,7 @@ footer {
         <div class="metric-lbl" data-i18n="m_lint">Deterministic + fix_hint</div>
       </div>
       <div class="metric-card">
-        <div class="metric-val">7 Tools</div>
+        <div class="metric-val">8 Tools</div>
         <div class="metric-lbl" data-i18n="m_qa">Built-in stdio MCP</div>
       </div>
       <div class="metric-card">
@@ -1040,8 +1040,8 @@ footer {
           <p data-i18n="t1_d">Run <code>deckc init q4.yaml --template earnings</code>, <code>arch</code>, <code>launch</code>, <code>defense</code>, or <code>weekly</code> — or compile any existing <code>.md</code> file directly via <code>deckc build slides.md</code>.</p>
         </div>
         <div class="info-tile">
-          <h3 data-i18n="t2_t">Zero-Dependency Stdio MCP</h3>
-          <p data-i18n="t2_d">7 built-in MCP tools (<code>deck_schema</code>, <code>deck_template</code>, <code>deck_check</code>, <code>deck_build</code>, <code>deck_inspect</code>, <code>deck_patch</code>, <code>deck_diff</code>) inside the same 2.49 MB binary.</p>
+          <h3 data-i18n="t2_t">Zero-Dependency Stdio MCP (8 Tools)</h3>
+          <p data-i18n="t2_d">8 built-in MCP tools (<code>deck_schema</code>, <code>deck_template</code>, <code>deck_check</code>, <code>deck_build</code>, <code>deck_inspect</code>, <code>deck_patch</code>, <code>deck_diff</code>, <code>deck_to_markdown</code>) inside the same 2.6 MB binary — plus 1-click <code>.mcpb</code> Desktop Extension.</p>
         </div>
         <div class="info-tile">
           <h3 data-i18n="t3_t">Sandboxed <code>--root</code> &amp; Inline QA</h3>
@@ -1245,13 +1245,13 @@ footer {
       nav_gallery: "1-Image QA",
       nav_rules: "Lint Rules",
       nav_bench: "Benchmarks",
-      eyebrow: "v0.5.0 Release · Native Markdown + YAML · Built-in MCP Server · Pure Rust",
+      eyebrow: "v0.6.1 Release · Live Preview Studio · Bidirectional to-md · Speaker Notes · Official MCP",
       hero_h1_a: "Compile Markdown & YAML to",
       hero_h1_b: "Native Editable .pptx in ~8 ms",
-      hero_sub: "<strong>2.49 MB single Rust binary.</strong> Zero Chromium, Node, Python, or Pandoc. Compile <code>.md</code> or YAML into 100% editable PowerPoint with deterministic layout linting (<code>fix_hint</code>), 5 multi-theme templates, 1-image QA grids, and a <strong>built-in stdio MCP server</strong>.",
+      hero_sub: "<strong>2.6 MB single Rust binary.</strong> Zero Chromium, Node, Python, or Pandoc. Compile <code>.md</code> or YAML into 100% editable PowerPoint (with native speaker notes) — plus <code>deckc watch</code> live preview studio, <code>deckc to-md</code> reverse conversion, deterministic layout linting (<code>fix_hint</code>), 5 templates, and an <strong>8-tool stdio MCP server</strong>.",
       cta_try: "Try Interactive Playground ↓",
       cta_github: "View on GitHub ↗",
-      cta_releases: "v0.5.0 Prebuilt Binaries",
+      cta_releases: "v0.6.1 Binaries & .mcpb",
       copy: "Copy",
       copied: "Copied!",
       m_size: "Single Rust binary",
@@ -1275,8 +1275,8 @@ footer {
       zoom_tpl_hint: "🔍 Click to inspect all 5 templates",
       t1_t: "Instant Industry Starters",
       t1_d: "Run <code>deckc init q4.yaml --template earnings</code>, <code>arch</code>, <code>launch</code>, <code>defense</code>, or <code>weekly</code> — or compile any existing <code>.md</code> file directly via <code>deckc build slides.md</code>.",
-      t2_t: "Zero-Dependency Stdio MCP",
-      t2_d: "7 built-in MCP tools (<code>deck_schema</code>, <code>deck_template</code>, <code>deck_check</code>, <code>deck_build</code>, <code>deck_inspect</code>, <code>deck_patch</code>, <code>deck_diff</code>) inside the same 2.49 MB binary.",
+      t2_t: "Zero-Dependency Stdio MCP (8 Tools)",
+      t2_d: "8 built-in MCP tools (<code>deck_schema</code>, <code>deck_template</code>, <code>deck_check</code>, <code>deck_build</code>, <code>deck_inspect</code>, <code>deck_patch</code>, <code>deck_diff</code>, <code>deck_to_markdown</code>) inside the same 2.6 MB binary — plus 1-click <code>.mcpb</code> Desktop Extension.",
       t3_t: "Sandboxed <code>--root</code> & Inline QA",
       t3_d: "Canonical path confinement blocks <code>..</code> traversal and symlink escapes, refuses in-place <code>.pptx</code> overwrites, and returns 1-image PNG QA grids inline as MCP image blocks.",
       gal_title: "Real 6-Slide Output & 1-Image Visual QA Grid",
@@ -1340,13 +1340,13 @@ footer {
       nav_gallery: "单图视觉 QA",
       nav_rules: "Lint 规则",
       nav_bench: "性能基准",
-      eyebrow: "v0.5.0 发布 · 原生 Markdown + YAML · 内置 MCP Server · 纯 Rust 单文件",
+      eyebrow: "v0.6.1 发布 · 实时预览台 · 双向 to-md · 演讲者备注 · 官方 MCP",
       hero_h1_a: "将 Markdown 与 YAML 在 ~8 ms 内编译为",
       hero_h1_b: "100% 原生可编辑的 .pptx",
-      hero_sub: "<strong>仅 2.49 MB 单体 Rust 可执行文件。</strong>零 Chromium、Node、Python 或 Pandoc 依赖。直接把 <code>.md</code> 或 YAML 编译为可编辑 PowerPoint，内置确定性排版 Lint（<code>fix_hint</code>）、5 套多主题模板、单图视觉 QA 与<strong>零依赖 stdio MCP Server</strong>。",
+      hero_sub: "<strong>仅 2.6 MB 单体 Rust 可执行文件。</strong>零 Chromium、Node、Python 或 Pandoc 依赖。直接把 <code>.md</code> 或 YAML 编译为可编辑 PowerPoint（含原生演讲者备注），内置 <code>deckc watch</code> 实时热重载预览台、<code>deckc to-md</code> 双向转换、确定性排版 Lint（<code>fix_hint</code>）与 <strong>8 工具零依赖 stdio MCP Server</strong>。",
       cta_try: "立即体验交互演练场 ↓",
       cta_github: "访问 GitHub 仓库 ↗",
-      cta_releases: "下载 v0.5.0 预编译包",
+      cta_releases: "下载 v0.6.1 二进制与 .mcpb",
       copy: "复制",
       copied: "已复制",
       m_size: "单体 Rust 二进制体积",
@@ -1370,8 +1370,8 @@ footer {
       zoom_tpl_hint: "🔍 点击放大查看 5 套模板高清原图",
       t1_t: "开箱即用的行业模板",
       t1_d: "支持 <code>deckc init q4.yaml --template earnings</code> / <code>arch</code> / <code>launch</code> / <code>defense</code> / <code>weekly</code>，或直接 <code>deckc build slides.md</code> 编译现有 Markdown。",
-      t2_t: "零依赖内置 Stdio MCP",
-      t2_d: "同一个 2.49 MB 二进制内置 7 个 MCP 工具（<code>deck_schema</code>、<code>deck_template</code>、<code>deck_check</code>、<code>deck_build</code>、<code>deck_inspect</code>、<code>deck_patch</code>、<code>deck_diff</code>）。",
+      t2_t: "零依赖内置 Stdio MCP（8 工具）",
+      t2_d: "同一个 2.6 MB 二进制内置 8 个 MCP 工具（<code>deck_schema</code>、<code>deck_template</code>、<code>deck_check</code>、<code>deck_build</code>、<code>deck_inspect</code>、<code>deck_patch</code>、<code>deck_diff</code>、<code>deck_to_markdown</code>），并提供一键安装的 <code>.mcpb</code> 桌面扩展包。",
       t3_t: "<code>--root</code> 路径沙箱与内联视觉 QA",
       t3_d: "强制规范化路径边界，拦截 <code>..</code> 穿越与软链接逃逸，禁止原地覆写源 <code>.pptx</code>，支持直接以 MCP 图片块返回单图 QA 网格。",
       gal_title: "真实 6 页编译产物与单图视觉 QA 网格",
@@ -1433,11 +1433,11 @@ footer {
 
   const INSTALL_CMDS = {
     brew: "brew install longint2/tap/deckc",
+    curl: "curl -fsSL https://raw.githubusercontent.com/longint2/deckc/main/install.sh | sh",
     mcp: '{\n  "mcpServers": {\n    "deckc": {\n      "command": "deckc",\n      "args": ["mcp", "--root", "/path/to/project"]\n    }\n  }\n}',
-    "curl-mac": "curl -fsSL https://github.com/longint2/deckc/releases/latest/download/deckc-macos-arm64 -o deckc\nchmod +x deckc && ./deckc --version",
-    "curl-linux": "curl -fsSL https://github.com/longint2/deckc/releases/latest/download/deckc-linux-x86_64 -o deckc\nchmod +x deckc && ./deckc --version",
     skill: "npx skills add longint2/deckc",
-    source: "git clone https://github.com/longint2/deckc.git && cd deckc\ncargo build --release   # -> target/release/deckc (2.49 MB)"
+    action: "- uses: longint2/deckc@v0.6.1\n  with:\n    input: examples/slides.md\n    output: slides.pptx\n    strict: true",
+    source: "git clone https://github.com/longint2/deckc.git && cd deckc\ncargo build --release   # -> target/release/deckc (2.6 MB)"
   };
 
   const MD_SLIDES = `---

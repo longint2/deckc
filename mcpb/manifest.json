@@ -1,0 +1,97 @@
+{
+  "manifest_version": "0.3",
+  "name": "deckc",
+  "display_name": "deckc — Native PPTX Compiler",
+  "version": "0.6.1",
+  "description": "Pure-Rust Markdown & YAML to native editable PowerPoint (.pptx) compiler with deterministic layout linting, speaker notes, and lossless inspect/patch/diff.",
+  "author": {
+    "name": "longint2",
+    "url": "https://github.com/longint2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/longint2/deckc.git"
+  },
+  "homepage": "https://longint2.github.io/deckc/",
+  "documentation": "https://github.com/longint2/deckc#readme",
+  "support": "https://github.com/longint2/deckc/issues",
+  "license": "MIT",
+  "keywords": [
+    "pptx",
+    "powerpoint",
+    "markdown",
+    "slides",
+    "presentation",
+    "linter",
+    "rust"
+  ],
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": ["darwin", "linux", "win32"]
+  },
+  "user_config": {
+    "workspace_dir": {
+      "type": "directory",
+      "title": "Workspace Directory",
+      "description": "Sandboxed root directory where deckc can read Markdown/YAML decks and write .pptx files.",
+      "required": true,
+      "default": "${HOME}/Documents"
+    }
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/deckc-macos-arm64",
+    "mcp_config": {
+      "command": "${__dirname}/server/deckc-macos-arm64",
+      "args": ["mcp", "--root", "${user_config.workspace_dir}"],
+      "platform_overrides": {
+        "darwin": {
+          "command": "${__dirname}/server/deckc-macos-arm64",
+          "args": ["mcp", "--root", "${user_config.workspace_dir}"]
+        },
+        "linux": {
+          "command": "${__dirname}/server/deckc-linux-x86_64",
+          "args": ["mcp", "--root", "${user_config.workspace_dir}"]
+        },
+        "win32": {
+          "command": "${__dirname}/server/deckc-windows-x86_64.exe",
+          "args": ["mcp", "--root", "${user_config.workspace_dir}"]
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "deck_schema",
+      "description": "Return the compact deckc YAML/Markdown IR specification and lint codes."
+    },
+    {
+      "name": "deck_templates",
+      "description": "List built-in industry slide templates and color themes."
+    },
+    {
+      "name": "deck_check",
+      "description": "Lint a Markdown or YAML deck for text overflow, overlap, WCAG contrast, density, and font size."
+    },
+    {
+      "name": "deck_build",
+      "description": "Compile a Markdown or YAML deck into a native editable .pptx with optional speaker notes and QA grid."
+    },
+    {
+      "name": "deck_inspect",
+      "description": "Reverse-summarize any existing .pptx file into structured slide text, counts, and color palette."
+    },
+    {
+      "name": "deck_patch",
+      "description": "Losslessly patch text in an existing .pptx while preserving masters, layouts, and media."
+    },
+    {
+      "name": "deck_diff",
+      "description": "Compute a structured slide-by-slide diff between two .pptx files."
+    },
+    {
+      "name": "deck_to_markdown",
+      "description": "Reverse-compile any existing .pptx (headings, bullets, tables, speaker notes) into editable deckc Markdown."
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 [package]
 name = "deckc"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
-description = "2.4 MB pure-Rust Markdown/YAML to native editable PPTX compiler with layout linting and built-in MCP server"
+description = "2.6 MB pure-Rust Markdown/YAML to native editable PPTX compiler with live preview, layout linting, speaker notes, and built-in MCP server"
 license = "MIT"
 readme = "README.md"
 homepage = "https://longint2.github.io/deckc/"
@@ -10,7 +10,7 @@ repository = "https://github.com/longint2/deckc"
 authors = ["longint2"]
 keywords = ["pptx", "powerpoint", "slides", "cli", "ai"]
 categories = ["command-line-utilities", "visualization"]
-exclude = [".github/", "assets/", "bench/", "docs/"]
+exclude = [".github/", "assets/", "bench/", "docs/", "mcpb/"]
 
 [dependencies]
 ab_glyph = "0.2"

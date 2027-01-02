@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.longint2/deckc",
+  "title": "deckc",
+  "description": "Pure-Rust Markdown & YAML to native editable PPTX compiler with layout linter and speaker notes.",
+  "websiteUrl": "https://longint2.github.io/deckc/",
+  "repository": {
+    "url": "https://github.com/longint2/deckc",
+    "source": "github"
+  },
+  "version": "0.6.1",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/longint2/deckc/releases/download/v0.6.1/deckc-mcp.mcpb",
+      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

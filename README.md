@@ -105,9 +105,13 @@ deckc init sync.yaml --template weekly   # swiss-light engineering sprint weekly
 
 ---
 
-## Connect Your AI Agent (Built-in MCP Server)
+## Connect Your AI Agent (Built-in MCP Server & 1-Click `.mcpb`)
 
-`deckc` ships a **zero-dependency stdio JSON-RPC 2.0 MCP server** inside the same 2.5 MB binary. Add it to Claude Code, Cursor, Codex, or Claude Desktop:
+`deckc` ships a **zero-dependency stdio JSON-RPC 2.0 MCP server** (8 tools including `deck_to_markdown`) inside the same 2.6 MB binary.
+
+- **Official MCP Registry**: `mcp-name: io.github.longint2/deckc`
+- **1-Click Desktop Extension (`.mcpb`)**: Download `deckc-mcp.mcpb` from [GitHub Releases](https://github.com/longint2/deckc/releases/latest) and open it in Claude Desktop / MCPB-compatible clients (bundles macOS arm64, Linux x86_64, and Windows x86_64 binaries).
+- **Manual JSON config** (Claude Code, Cursor, Codex, or Claude Desktop):
 
 ```json
 {
@@ -320,12 +324,13 @@ Run `deckc check examples/bad_deck.yaml --json` on a broken deck and `deckc` ret
 
 ---
 
-## Supported Primitives (v0.5)
+## Supported Primitives (v0.6)
 
 - **Layouts**: `hero`, `stack`, `row`, `col`, `grid` (powered by pure-Rust `taffy` Flexbox/Grid)
 - **Themes**: `obsidian-dark`, `swiss-light`, `editorial`
 - **Nodes**: `heading`, `text`, `bullets`, `stat`, `card`, `table`, `chart` (`bar` / `hbar` / `line`), `flow`, `image`
-- **Existing Deck Tooling**: `inspect` (reverse-summarize any `.pptx`), `patch` (lossless in-place text edits), `diff` (slide-by-slide structural diff)
+- **Speaker Notes & Live Preview**: native OOXML `notesSlides` (`<!-- notes: ... -->` / `notes:`), `deckc watch` pure-Rust live-reload browser studio
+- **Existing Deck Tooling**: `inspect` (reverse-summarize any `.pptx`), `to-md` (bidirectional `.pptx` → Markdown), `patch` (lossless in-place text edits), `diff` (slide-by-slide structural diff)
 
 See [examples/v02_showcase.yaml](examples/v02_showcase.yaml) for a full 6-slide example.
 

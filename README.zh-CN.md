@@ -320,12 +320,14 @@ deckc diff showcase.pptx updated.pptx
 
 ---
 
-## 支持的排版原语（v0.5）
+## 支持的排版原语（v0.6）
 
 - **布局（Layouts）**：`hero`、`stack`、`row`、`col`、`grid`（由纯 Rust 引擎 `taffy` 提供 Flexbox/Grid 布局计算）
 - **主题（Themes）**：`obsidian-dark`、`swiss-light`、`editorial`
 - **节点（Nodes）**：`heading`、`text`、`bullets`、`stat`、`card`、`table`、`chart`（`bar` / `hbar` / `line`）、`flow`、`image`
-- **存量 PPTX 工具链**：`inspect`（反向解析任意 `.pptx`）、`patch`（无损原地文本替换）、`diff`（逐页结构化对比）
+- **演讲者备注与实时预览**：原生 OOXML `notesSlides`（`<!-- notes: ... -->` / `notes:`）、`deckc watch` 纯 Rust 零依赖实时热重载预览台
+- **存量 PPTX 工具链**：`inspect`（反向解析任意 `.pptx`）、`to-md`（双向 `.pptx` → Markdown）、`patch`（无损原地文本替换）、`diff`（逐页结构化对比）
+- **Official MCP Registry**：`mcp-name: io.github.longint2/deckc`（Releases 提供一键安装多平台 `.mcpb` 桌面扩展包）
 
 完整 6 页示例请参考 [examples/v02_showcase.yaml](examples/v02_showcase.yaml)。
 

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "deckc",
+  "version": "0.6.1",
+  "description": "Pure-Rust Markdown and YAML to native editable PPTX compiler with deterministic layout linting, live preview studio, speaker notes, and built-in stdio MCP server.",
+  "author": {
+    "name": "longint2",
+    "url": "https://github.com/longint2"
+  },
+  "homepage": "https://longint2.github.io/deckc/",
+  "repository": "https://github.com/longint2/deckc",
+  "license": "MIT",
+  "keywords": [
+    "pptx",
+    "powerpoint",
+    "slides",
+    "markdown",
+    "presentation",
+    "linter",
+    "mcp"
+  ]
+}
