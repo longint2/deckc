@@ -4,6 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/longint2/deckc?style=flat-square&color=10B981)](https://github.com/longint2/deckc/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_Playground-38BDF8?style=flat-square)](https://longint2.github.io/deckc/)
+[![deckc MCP server](https://glama.ai/mcp/servers/longint2/deckc/badges/score.svg)](https://glama.ai/mcp/servers/longint2/deckc)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-longint2-deckc-43aa3748/badge.svg)](https://www.tensorblock.co/mcp/servers/github-longint2-deckc-43aa3748)
 
 
@@ -112,6 +113,14 @@ deckc init sync.yaml --template weekly   # swiss-light engineering sprint weekly
 | `deck_inspect` | Reverse-summarizes any existing `.pptx` into structured JSON |
 | `deck_patch` | Losslessly replaces text in an existing `.pptx` while refusing in-place overwrites |
 | `deck_diff` | Computes a Git-style slide-by-slide diff between two `.pptx` files |
+
+### Try it on Glama
+
+View the [`deckc` Glama MCP server listing](https://glama.ai/mcp/servers/longint2/deckc) before installing to:
+- browse the server's 7 tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
+
+<a href="https://glama.ai/mcp/servers/longint2/deckc"><img width="380" height="200" src="https://glama.ai/mcp/servers/longint2/deckc/badges/card.svg" alt="deckc MCP server" /></a>
 
 ---
 

@@ -4,6 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/longint2/deckc?style=flat-square&color=10B981)](https://github.com/longint2/deckc/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![在线演示](https://img.shields.io/badge/Live_Demo-%E4%BA%A4%E4%BA%92%E5%BC%8F%E6%BC%94%E7%BB%83%E5%9C%BA-38BDF8?style=flat-square)](https://longint2.github.io/deckc/)
+[![deckc MCP server](https://glama.ai/mcp/servers/longint2/deckc/badges/score.svg)](https://glama.ai/mcp/servers/longint2/deckc)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-longint2-deckc-43aa3748/badge.svg)](https://www.tensorblock.co/mcp/servers/github-longint2-deckc-43aa3748)
 
 
@@ -112,6 +113,14 @@ deckc init sync.yaml --template weekly   # swiss-light 研发周报与迭代复�
 | `deck_inspect` | 反向解析任意存量 `.pptx` 为结构化 JSON |
 | `deck_patch` | 无损替换存量 `.pptx` 文本（强制拦截原地覆写输入文件） |
 | `deck_diff` | 输出两份 `.pptx` 的逐页 Git 风格结构化差异 |
+
+### 在 Glama 上查看与在线试测
+
+可在安装前访问 [`deckc` Glama MCP Server 页面](https://glama.ai/mcp/servers/longint2/deckc)：
+- 浏览 7 个 MCP 工具详情与质量评分
+- 使用 [MCP Inspector](https://glama.ai/mcp/inspector) 在线测试工具调用
+
+<a href="https://glama.ai/mcp/servers/longint2/deckc"><img width="380" height="200" src="https://glama.ai/mcp/servers/longint2/deckc/badges/card.svg" alt="deckc MCP server" /></a>
 
 ---
 
