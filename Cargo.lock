@@ -233,7 +233,7 @@ dependencies = [
  "base64",
  "clap",
  "resvg",
- "roxmltree 0.20.0",
+ "roxmltree 0.21.3",
  "serde",
  "serde_json",
  "serde_yaml",
