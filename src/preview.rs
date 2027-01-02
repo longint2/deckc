@@ -107,6 +107,15 @@ pub fn build_grid_svg(deck: &LayoutDeck) -> String {
     )
 }
 
+pub fn render_slide_svg_standalone(slide: &LayoutSlide) -> String {
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {:.0} {:.0}" width="100%" height="100%">{}</svg>"#,
+        slide.width,
+        slide.height,
+        render_slide_svg_inner(slide)
+    )
+}
+
 fn render_slide_svg_inner(slide: &LayoutSlide) -> String {
     let mut s = format!(
         r#"<rect x="0" y="0" width="{}" height="{}" fill="{}"/>"#,

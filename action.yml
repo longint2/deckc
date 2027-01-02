@@ -1,0 +1,74 @@
+name: "deckc — Lint & Build Slides"
+description: "Deterministically lint and compile Markdown/YAML slides into native editable PPTX in CI using deckc."
+author: "longint2"
+branding:
+  icon: "layers"
+  color: "blue"
+
+inputs:
+  input:
+    description: "Path to the input .md or .yaml deck file"
+    required: true
+  output:
+    description: "Optional output .pptx path (omit to run check-only)"
+    required: false
+    default: ""
+  preview:
+    description: "Optional output grid preview .png path"
+    required: false
+    default: ""
+  strict:
+    description: "Fail the workflow if layout lint errors > 0"
+    required: false
+    default: "true"
+  version:
+    description: "deckc release version tag (e.g. v0.6.0 or latest)"
+    required: false
+    default: "latest"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install deckc
+      shell: bash
+      env:
+        DECKC_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        ARCH="$(uname -m)"
+        OS="$(uname -s)"
+        case "${OS}-${ARCH}" in
+          Linux-x86_64)  ASSET="deckc-linux-x86_64" ;;
+          Darwin-arm64)  ASSET="deckc-macos-arm64" ;;
+          *) echo "Unsupported platform: ${OS}-${ARCH}" >&2; exit 1 ;;
+        esac
+        if [ "${DECKC_VERSION}" = "latest" ]; then
+          URL="https://github.com/longint2/deckc/releases/latest/download/${ASSET}"
+        else
+          URL="https://github.com/longint2/deckc/releases/download/${DECKC_VERSION}/${ASSET}"
+        fi
+        curl -fsSL "${URL}" -o "${RUNNER_TEMP}/deckc"
+        chmod +x "${RUNNER_TEMP}/deckc"
+        echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+
+    - name: Run deckc check / build
+      shell: bash
+      env:
+        INPUT_FILE: ${{ inputs.input }}
+        OUTPUT_FILE: ${{ inputs.output }}
+        PREVIEW_FILE: ${{ inputs.preview }}
+        STRICT_MODE: ${{ inputs.strict }}
+      run: |
+        set -euo pipefail
+        if [ -z "${OUTPUT_FILE}" ]; then
+          deckc check "${INPUT_FILE}"
+        else
+          ARGS=(build "${INPUT_FILE}" -o "${OUTPUT_FILE}")
+          if [ -n "${PREVIEW_FILE}" ]; then
+            ARGS+=(--preview "${PREVIEW_FILE}")
+          fi
+          if [ "${STRICT_MODE}" = "true" ]; then
+            ARGS+=(--strict)
+          fi
+          deckc "${ARGS[@]}"
+        fi

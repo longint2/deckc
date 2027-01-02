@@ -10,8 +10,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **[Interactive Live Demo ↗](https://longint2.github.io/deckc/)** · [Rust Architecture Walkthrough](https://longint2.github.io/deckc/architecture.html)
 
-> **2.5 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero Pandoc, zero LibreOffice.**  
-> Compile plain **Markdown (`.md`)** or declarative **YAML** into **100% native editable `.pptx`** in ~8 ms — with deterministic layout linting (`fix_hint` included), 5 built-in multi-theme templates, 1-image full-deck visual QA grids, lossless `.pptx` `inspect` / `patch` / `diff`, and a **built-in stdio MCP server** (`deckc mcp --root`).
+> **2.6 MB single Rust binary. Zero Chromium, zero Node, zero Python, zero Pandoc, zero LibreOffice.**  
+> Compile plain **Markdown (`.md`)** or declarative **YAML** into **100% native editable `.pptx`** (with native OOXML speaker notes) in ~8 ms — with deterministic layout linting (`fix_hint` included), **live-reload browser preview studio** (`deckc watch`), **bidirectional `.pptx` → `.md` conversion** (`deckc to-md`), 5 built-in multi-theme templates, 1-image full-deck visual QA grids, lossless `.pptx` `inspect` / `patch` / `diff`, a **GitHub Action**, and a **built-in stdio MCP server** (`deckc mcp --root`).
 
 ![deckc closed-loop lint, build, preview, and patch/diff demo](assets/demo.gif)
 
@@ -48,7 +48,24 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ---
 
-## Compile Plain Markdown Directly to Native `.pptx` (v0.5.0)
+## What's New in v0.6.0: Live Studio, Bidirectional Markdown & Speaker Notes
+
+- **`deckc watch <slides.md|deck.yaml>`**: Zero-dependency pure-Rust live-reload browser preview studio (`http://127.0.0.1:4173`) with slide thumbnails, keyboard navigation, real-time linter diagnostics overlay, speaker notes panel, and 1-click `.pptx` download.
+- **`deckc to-md <existing.pptx> -o slides.md`**: Reverse-compile any existing PowerPoint deck (headings, bullets, tables, and speaker notes) into clean, editable `deckc` Markdown — also available as the `deck_to_markdown` MCP tool.
+- **Native OOXML Speaker Notes**: Write `<!-- notes: ... -->` in Markdown or `notes: "..."` on any YAML slide to emit standard `ppt/notesSlides/notesSlideN.xml` compatible with PowerPoint, Keynote, Google Slides, and LibreOffice.
+- **GitHub Action & 1-Line Installer**: Run `uses: longint2/deckc@v0.6.0` in CI to fail PRs on slide overflow/contrast bugs, or install locally with `curl -fsSL https://raw.githubusercontent.com/longint2/deckc/main/install.sh | sh`.
+
+```bash
+# Live-reload browser preview studio (no Node / Chromium needed)
+deckc watch examples/slides.md --port 4173
+
+# Bidirectional: convert any existing .pptx back into editable Markdown
+deckc to-md presentation.pptx -o slides.md
+```
+
+---
+
+## Compile Plain Markdown Directly to Native `.pptx`
 
 Already have a Markdown slide deck (Marp-style `---` separators) or a regular `README.md` / design doc? `deckc` compiles `.md` directly with zero browser or Pandoc dependency:
 
@@ -64,6 +81,7 @@ deckc from-md examples/slides.md -o deck.yaml
 Supported Markdown syntax:
 - Optional YAML frontmatter (`title`, `theme: obsidian-dark|swiss-light|editorial`, `aspect: "16:9"`)
 - `---` slide breaks (or automatic splitting on `#` / `##` headings if no `---` is present)
+- `<!-- notes: ... -->` HTML comments → native PowerPoint speaker notes (`notesSlides`)
 - `### Card Title` sections automatically arrange into 2- or 3-column `taffy` card grids
 - Standard GFM pipe tables → native PowerPoint tables; `![caption](path.png)` → embedded images
 - Fenced ```` ```chart ```` and ```` ```flow ```` blocks → native vector charts and flow diagrams
@@ -113,6 +131,7 @@ deckc init sync.yaml --template weekly   # swiss-light engineering sprint weekly
 | `deck_inspect` | Reverse-summarizes any existing `.pptx` into structured JSON |
 | `deck_patch` | Losslessly replaces text in an existing `.pptx` while refusing in-place overwrites |
 | `deck_diff` | Computes a Git-style slide-by-slide diff between two `.pptx` files |
+| `deck_to_markdown` | Reverse-compiles an existing `.pptx` (including tables and speaker notes) into editable `deckc` Markdown |
 
 ### Try it on Glama
 
@@ -164,11 +183,29 @@ Binary size: **2.49 MB** (`2,614,992` bytes, macOS arm64, `opt-level = "z"`, LTO
 
 ## Quick Start
 
+### One-Line Installer (macOS arm64 / Linux x86_64)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/longint2/deckc/main/install.sh | sh
+deckc --version
+```
+
 ### Install with Homebrew (macOS arm64 / Linux x86_64)
 
 ```bash
 brew install longint2/tap/deckc
 deckc --version
+```
+
+### GitHub Action (Lint & Build Slides in CI)
+
+```yaml
+- uses: longint2/deckc@v0.6.0
+  with:
+    input: docs/slides.md
+    output: dist/slides.pptx
+    preview: dist/grid.png
+    strict: "true"
 ```
 
 ### Download Prebuilt Binary (No Rust Required)

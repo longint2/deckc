@@ -10,8 +10,8 @@
 
 [English](README.md) · **简体中文** · **[在线交互式演示 ↗](https://longint2.github.io/deckc/)** · [Rust 架构实现实录 (EN)](https://longint2.github.io/deckc/architecture.html)
 
-> **2.5 MB 单体 Rust 可执行文件。无需 Chromium、无需 Node、无需 Python、无需 Pandoc、无需 LibreOffice。**  
-> 在约 8 ms 内将标准 **Markdown（`.md`）** 或声明式 **YAML** 直接编译为 **100% 原生可编辑的 `.pptx`** —— 内置确定性排版 Lint（附带 `fix_hint`）、5 套多主题行业模板、单图全册视觉 QA 网格预览、存量 `.pptx` 反向解析/无损补丁/Diff，以及**内置零依赖 stdio MCP Server**（`deckc mcp --root`）。
+> **2.6 MB 单体 Rust 可执行文件。无需 Chromium、无需 Node、无需 Python、无需 Pandoc、无需 LibreOffice。**  
+> 在约 8 ms 内将标准 **Markdown（`.md`）** 或声明式 **YAML** 直接编译为 **100% 原生可编辑的 `.pptx`**（含原生 OOXML 演讲者备注）—— 内置确定性排版 Lint（附带 `fix_hint`）、**零依赖实时热重载预览台**（`deckc watch`）、**双向 `.pptx` → `.md` 转换**（`deckc to-md`）、5 套多主题行业模板、单图全册视觉 QA 网格预览、存量 `.pptx` 反向解析/无损补丁/Diff、**GitHub Action**，以及**内置零依赖 stdio MCP Server**（`deckc mcp --root`）。
 
 ![deckc 确定性 Lint、编译预览与无损 Patch/Diff 闭环演示](assets/demo.gif)
 
@@ -48,7 +48,24 @@ deckc build deck.yaml -o out.pptx --preview grid.png
 
 ---
 
-## 直接将标准 Markdown 编译为原生可编辑 `.pptx`（v0.5.0）
+## v0.6.0 新特性：实时预览台、双向 Markdown 与演讲者备注
+
+- **`deckc watch <slides.md|deck.yaml>`**：纯 Rust 零依赖实时热重载浏览器预览台（`http://127.0.0.1:4173`），包含缩略图导航、快捷键翻页、实时排版 Lint 诊断浮层、演讲者备注栏与一键下载原生 `.pptx`。
+- **`deckc to-md <existing.pptx> -o slides.md`**：将任意存量 `.pptx`（含标题、要点、表格与演讲者备注）反向转换为干净可编辑的 `deckc` Markdown，同时已暴露为 `deck_to_markdown` MCP 工具。
+- **原生 OOXML 演讲者备注**：在 Markdown 中写 `<!-- notes: ... -->` 或在 YAML 单页中写 `notes: "..."`，直接生成符合 PowerPoint / Keynote / Google Slides / LibreOffice 规范的 `ppt/notesSlides/notesSlideN.xml`。
+- **GitHub Action 与一行安装脚本**：可在任意仓库 CI 中通过 `uses: longint2/deckc@v0.6.0` 自动拦截排版溢出/低对比度问题，或通过 `curl -fsSL https://raw.githubusercontent.com/longint2/deckc/main/install.sh | sh` 一键安装。
+
+```bash
+# 启动纯 Rust 零依赖实时热重载浏览器预览台
+deckc watch examples/slides.md --port 4173
+
+# 双向转换：把存量 .pptx 反向转成可编辑 Markdown
+deckc to-md presentation.pptx -o slides.md
+```
+
+---
+
+## 直接将标准 Markdown 编译为原生可编辑 `.pptx`
 
 手头已有 Marp 风格（`---` 分页）的 Markdown 讲稿，或者一份普通 `README.md` / 设计文档？`deckc` 可零依赖直接校验并编译为原生 PowerPoint：
 
@@ -64,6 +81,7 @@ deckc from-md examples/slides.md -o deck.yaml
 支持的 Markdown 语法：
 - 可选 YAML frontmatter（`title`、`theme: obsidian-dark|swiss-light|editorial`、`aspect: "16:9"`）
 - `---` 手动分页（若无 `---`，则自动按 `#` / `##` 标题拆页）
+- `<!-- notes: ... -->` 注释自动转为原生 PowerPoint 演讲者备注（`notesSlides`）
 - 同一页内 2–3 个 `### 卡片标题` 自动通过 `taffy` 排成双列/三列卡片网格
 - 标准 GFM 表格直接转原生 PowerPoint 表格；`![说明](path.png)` 自动嵌入图片
 - 支持在 Markdown 内直接写 ```` ```chart ```` 与 ```` ```flow ```` 代码块生成原生矢量图表和流程图
@@ -113,6 +131,7 @@ deckc init sync.yaml --template weekly   # swiss-light 研发周报与迭代复�
 | `deck_inspect` | 反向解析任意存量 `.pptx` 为结构化 JSON |
 | `deck_patch` | 无损替换存量 `.pptx` 文本（强制拦截原地覆写输入文件） |
 | `deck_diff` | 输出两份 `.pptx` 的逐页 Git 风格结构化差异 |
+| `deck_to_markdown` | 将存量 `.pptx`（含表格与演讲者备注）反向转换为可编辑的 `deckc` Markdown |
 
 ### 在 Glama 上查看与在线试测
 
@@ -164,11 +183,29 @@ python3 bench/run_bench.py
 
 ## 快速开始
 
+### 一行脚本安装（macOS arm64 / Linux x86_64）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/longint2/deckc/main/install.sh | sh
+deckc --version
+```
+
 ### 使用 Homebrew 安装（macOS arm64 / Linux x86_64）
 
 ```bash
 brew install longint2/tap/deckc
 deckc --version
+```
+
+### GitHub Action（在 CI 中自动校验并编译 PPTX）
+
+```yaml
+- uses: longint2/deckc@v0.6.0
+  with:
+    input: docs/slides.md
+    output: dist/slides.pptx
+    preview: dist/grid.png
+    strict: "true"
 ```
 
 ### 下载预编译二进制（无需安装 Rust）

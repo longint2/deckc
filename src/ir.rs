@@ -95,6 +95,8 @@ pub struct Slide {
     pub layout: SlideLayout,
     #[serde(default)]
     pub background: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
     #[serde(default)]
     pub children: Vec<Node>,
 }
@@ -369,26 +371,30 @@ impl From<RawNode> for Node {
     }
 }
 
-pub const SCHEMA_GUIDE: &str = r##"# deckc v0.3 IR Quick Reference (Agent-Native PPT Compiler)
+pub const SCHEMA_GUIDE: &str = r##"# deckc v0.6 IR Quick Reference (Agent-Native PPT Compiler)
 
 Commands:
-  deckc check <file.yaml> --json              # Deterministic layout, overflow, contrast, chart & asset checks
-  deckc build <file.yaml> -o out.pptx --preview grid.png  # Native editable PPTX + 1-image full grid
-  deckc inspect <existing.pptx> [--json]      # Reverse-summarize any existing PPTX for agent editing
+  deckc check <file.yaml|md> --json            # Deterministic layout, overflow, contrast, chart & asset checks
+  deckc build <file.yaml|md> -o out.pptx --preview grid.png  # Native editable PPTX + 1-image full grid
+  deckc watch <file.yaml|md> [--port 4173]     # Zero-dependency live-reload SVG preview studio + 1-click .pptx export
+  deckc from-md <slides.md> [-o deck.yaml]     # Convert Markdown into editable deckc YAML IR
+  deckc to-md <existing.pptx> [-o slides.md]   # Reverse-compile any existing PPTX (tables + notes) into Markdown
+  deckc inspect <existing.pptx> [--json]       # Reverse-summarize any existing PPTX for agent editing
   deckc patch <in.pptx> --ops patch.yaml -o out.pptx [--json]  # Losslessly edit text in any existing PPTX
-  deckc diff <a.pptx> <b.pptx> [--json]       # Git-style structured diff between two PPTX decks
+  deckc diff <a.pptx> <b.pptx> [--json]        # Git-style structured diff between two PPTX decks
 
 Top-level YAML:
   deck:
     title: "Deck Title"
-    aspect: "16:9"                            # "16:9" (960x540pt) or "4:3" (720x540pt)
-    theme: "obsidian-dark"                    # "obsidian-dark" | "swiss-light" | "editorial"
+    aspect: "16:9"                             # "16:9" (960x540pt) or "4:3" (720x540pt)
+    theme: "obsidian-dark"                     # "obsidian-dark" | "swiss-light" | "editorial"
   slides:
     - id: "s1"
       title: "Optional Header Title"
       subtitle: "Optional Subtitle"
       layout: "hero" | "stack" | { type: "grid"|"row"|"col", cols: 2, gap: 20 }
-      background: "#0B0F19"                   # Optional hex override
+      background: "#0B0F19"                    # Optional hex override
+      notes: "Optional native OOXML speaker notes (or <!-- notes: ... --> in Markdown)"
       children: [ <Node>, ... ]
 
 Valid Nodes:

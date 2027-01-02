@@ -8,6 +8,8 @@ aspect: "16:9"
 
 > Write plain Markdown, compile directly to 100% editable PowerPoint — zero Chromium, zero Pandoc
 
+<!-- notes: Welcome! Run `deckc watch examples/slides.md` to preview live SVGs, speaker notes, and linter badges in your browser. -->
+
 ---
 
 ## Why Compile Markdown Instead of Screenshotting HTML?

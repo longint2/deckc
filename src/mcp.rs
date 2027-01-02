@@ -273,6 +273,24 @@ fn tool_definitions() -> Value {
                 },
                 "required": ["from_path", "to_path"]
             }
+        },
+        {
+            "name": "deck_to_markdown",
+            "description": "Reverse-compile an existing .pptx archive (including tables and speaker notes) into clean, editable deckc Markdown.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "input_path": {
+                        "type": "string",
+                        "description": "Path to the .pptx file to convert"
+                    },
+                    "output_path": {
+                        "type": "string",
+                        "description": "Optional .md path to write the generated Markdown to"
+                    }
+                },
+                "required": ["input_path"]
+            }
         }
     ])
 }
@@ -620,6 +638,29 @@ fn dispatch_tool(name: &str, args: &Value, root: Option<&Path>) -> Value {
                 Ok(report) => ok_text(serde_json::to_string_pretty(&report).unwrap()),
                 Err(e) => err_text(e),
             }
+        }
+        "deck_to_markdown" => {
+            let Some(in_raw) = args.get("input_path").and_then(|v| v.as_str()) else {
+                return err_text("Missing required argument 'input_path'".to_string());
+            };
+            let in_path = match resolve_path(in_raw, root, true) {
+                Ok(p) => p,
+                Err(e) => return err_text(e),
+            };
+            let md = match inspect::pptx_to_markdown(&in_path) {
+                Ok(m) => m,
+                Err(e) => return err_text(e),
+            };
+            if let Some(out_raw) = args.get("output_path").and_then(|v| v.as_str()) {
+                let out_path = match resolve_path(out_raw, root, false) {
+                    Ok(p) => p,
+                    Err(e) => return err_text(e),
+                };
+                if let Err(e) = fs::write(&out_path, &md) {
+                    return err_text(format!("Failed writing Markdown: {}", e));
+                }
+            }
+            ok_text(md)
         }
         _ => err_text(format!("Unknown tool: {}", name)),
     }

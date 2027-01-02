@@ -132,8 +132,51 @@ fn split_raw_slides(body: &str) -> Vec<String> {
     heading_slides
 }
 
+fn extract_speaker_notes(chunk: &str) -> (String, Option<String>) {
+    let mut cleaned = String::with_capacity(chunk.len());
+    let mut notes_parts: Vec<String> = Vec::new();
+    let mut rest = chunk;
+
+    while let Some(start) = rest.find("<!--") {
+        cleaned.push_str(&rest[..start]);
+        let after_open = &rest[start + 4..];
+        if let Some(end) = after_open.find("-->") {
+            let inner = after_open[..end].trim();
+            let lower = inner.to_lowercase();
+            if lower.starts_with("notes:") {
+                let body = inner[6..].trim();
+                if !body.is_empty() {
+                    notes_parts.push(body.to_string());
+                }
+            } else if lower.starts_with("note:")
+                || lower.starts_with("notes\n")
+                || lower.starts_with("notes\r")
+            {
+                let body = inner[5..].trim();
+                if !body.is_empty() {
+                    notes_parts.push(body.to_string());
+                }
+            }
+            rest = &after_open[end + 3..];
+        } else {
+            cleaned.push_str(&rest[start..]);
+            rest = "";
+            break;
+        }
+    }
+    cleaned.push_str(rest);
+
+    let notes = if notes_parts.is_empty() {
+        None
+    } else {
+        Some(notes_parts.join("\n"))
+    };
+    (cleaned, notes)
+}
+
 fn parse_single_slide(chunk: &str, idx: usize) -> Result<Slide, String> {
-    let lines: Vec<&str> = chunk.lines().collect();
+    let (cleaned_chunk, notes) = extract_speaker_notes(chunk);
+    let lines: Vec<&str> = cleaned_chunk.lines().collect();
     let mut pos = 0usize;
 
     let mut title: Option<String> = None;
@@ -204,6 +247,7 @@ fn parse_single_slide(chunk: &str, idx: usize) -> Result<Slide, String> {
             subtitle: None,
             layout: SlideLayout::Preset("hero".to_string()),
             background: None,
+            notes,
             children: hero_children,
         });
     }
@@ -232,6 +276,7 @@ fn parse_single_slide(chunk: &str, idx: usize) -> Result<Slide, String> {
                 gap: Some(if cols == 3 { 20.0 } else { 24.0 }),
             }),
             background: None,
+            notes,
             children: cards,
         });
     }
@@ -258,6 +303,7 @@ fn parse_single_slide(chunk: &str, idx: usize) -> Result<Slide, String> {
         subtitle,
         layout,
         background: None,
+        notes,
         children,
     })
 }

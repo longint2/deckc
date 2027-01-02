@@ -9,6 +9,7 @@ mod patch;
 mod pptx;
 mod preview;
 mod templates;
+mod watch;
 
 use clap::{Parser, Subcommand};
 use std::fs;
@@ -54,6 +55,20 @@ enum Commands {
         input: PathBuf,
         #[arg(short, long)]
         output: Option<PathBuf>,
+    },
+    /// Reverse-compile any existing .pptx file into clean, editable deckc Markdown (.md)
+    ToMd {
+        input: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// Live-reload browser preview studio with real-time lint diagnostics and 1-click .pptx export
+    Watch {
+        input: PathBuf,
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        #[arg(short, long, default_value_t = 4173)]
+        port: u16,
     },
     /// Run deterministic layout, overflow, contrast, and balance checks (supports .yaml and .md)
     Check {
@@ -198,6 +213,35 @@ fn main() {
                 print!("{}", yaml);
             }
         }
+        Commands::ToMd { input, output } => {
+            let md = match inspect::pptx_to_markdown(&input) {
+                Ok(m) => m,
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    process::exit(1);
+                }
+            };
+            if let Some(out_path) = output {
+                if let Err(e) = fs::write(&out_path, &md) {
+                    eprintln!("Error writing {}: {}", out_path.display(), e);
+                    process::exit(1);
+                }
+                println!(
+                    "Converted {} -> {} in {:.1}ms",
+                    input.display(),
+                    out_path.display(),
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+            } else {
+                print!("{}", md);
+            }
+        }
+        Commands::Watch { input, host, port } => {
+            if let Err(e) = watch::serve_watch(&input, &host, port) {
+                eprintln!("Error: {}", e);
+                process::exit(1);
+            }
+        }
         Commands::Check { input, json } => {
             let deck = match load_deck(&input) {
                 Ok(d) => d,
@@ -312,6 +356,9 @@ fn main() {
                     );
                     for t in &s.texts {
                         println!("  - {}", t);
+                    }
+                    if let Some(ref notes) = s.notes {
+                        println!("  [notes] {}", notes.replace('\n', " / "));
                     }
                 }
             }
@@ -586,7 +633,7 @@ slides:
         )
         .is_none());
 
-        // 2. tools/list has all 7 tools
+        // 2. tools/list has all 8 tools
         let list_resp = mcp::handle_request_line(
             r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
             Some(&canon_root),
@@ -594,7 +641,7 @@ slides:
         .unwrap();
         let list_json: serde_json::Value = serde_json::from_str(&list_resp).unwrap();
         let tools = list_json["result"]["tools"].as_array().unwrap();
-        assert_eq!(tools.len(), 7);
+        assert_eq!(tools.len(), 8);
 
         // 3. deck_template + deck_build with inline preview image
         let build_req = serde_json::json!({
@@ -736,5 +783,101 @@ slides:
             .as_str()
             .unwrap()
             .contains("\"errors\": 0"));
+    }
+
+    #[test]
+    fn speaker_notes_to_md_and_watch_state_roundtrip() {
+        let md = r#"---
+title: "v0.6 Speaker Notes Demo"
+aspect: "16:9"
+theme: "obsidian-dark"
+---
+
+# Launching deckc v0.6
+
+> Live preview studio, bidirectional Markdown, and native OOXML speaker notes
+
+<!-- notes: Welcome everyone! Remember to show deckc watch live reload. -->
+
+---
+
+## Core Capabilities
+
+- Native OOXML notesSlides XML
+- Bidirectional pptx to Markdown
+
+| Mode | Output |
+| --- | --- |
+| Build | Native .pptx |
+| Watch | Live SVG Studio |
+
+<!-- notes:
+Emphasize zero Chromium or Python dependencies.
+Point out the table survives to-md roundtrip.
+-->
+"#;
+        let deck = markdown::parse_markdown_deck(md, "Fallback").expect("parse md with notes");
+        assert_eq!(deck.slides.len(), 2);
+        assert_eq!(
+            deck.slides[0].notes.as_deref(),
+            Some("Welcome everyone! Remember to show deckc watch live reload.")
+        );
+        assert!(deck.slides[1]
+            .notes
+            .as_deref()
+            .unwrap()
+            .contains("Point out the table survives"));
+
+        let fonts = font::FontMetrics::load_system();
+        let laid_out = layout::layout_deck(&deck, &fonts);
+        let report = linter::lint_deck(&laid_out);
+        assert_eq!(report.errors, 0, "notes deck errors: {:?}", report.diagnostics);
+
+        let tmp_pptx = std::env::temp_dir().join("deckc_v06_notes_roundtrip.pptx");
+        pptx::write_pptx(&laid_out, &tmp_pptx).expect("write pptx with notes");
+
+        // Inspect verifies OOXML notesSlides + tables are valid and readable
+        let inspected = inspect::inspect_pptx(&tmp_pptx).expect("inspect pptx");
+        assert_eq!(inspected.slide_count, 2);
+        assert_eq!(
+            inspected.slides[0].notes.as_deref(),
+            Some("Welcome everyone! Remember to show deckc watch live reload.")
+        );
+        assert!(inspected.slides[1]
+            .notes
+            .as_deref()
+            .unwrap()
+            .contains("Emphasize zero Chromium"));
+        assert_eq!(inspected.slides[1].tables.len(), 1);
+        assert_eq!(inspected.slides[1].tables[0][0], vec!["Mode", "Output"]);
+
+        // Reverse-compile .pptx back to deckc Markdown and verify it re-parses cleanly!
+        let exported_md = inspect::pptx_to_markdown(&tmp_pptx).expect("pptx to md");
+        assert!(exported_md.contains("# Launching deckc v0.6"), "{exported_md}");
+        assert!(exported_md.contains("| Mode | Output |"), "{exported_md}");
+        assert!(
+            exported_md.contains("<!-- notes: Welcome everyone!"),
+            "{exported_md}"
+        );
+        let reparsed = markdown::parse_markdown_deck(&exported_md, "Roundtrip")
+            .expect("reparse exported markdown");
+        assert_eq!(reparsed.slides.len(), 2);
+        assert_eq!(
+            reparsed.slides[0].notes.as_deref(),
+            Some("Welcome everyone! Remember to show deckc watch live reload.")
+        );
+
+        // Verify watch studio state builder renders crisp SVGs + notes + 0 errors
+        let tmp_md = std::env::temp_dir().join("deckc_v06_watch_test.md");
+        fs::write(&tmp_md, md).expect("write tmp md");
+        let wstate = watch::build_watch_state(&tmp_md, &fonts);
+        assert!(wstate.ok);
+        assert_eq!(wstate.slide_count, 2);
+        assert_eq!(wstate.errors, 0);
+        assert!(wstate.slides[0].svg.starts_with("<svg "));
+        assert!(wstate.slides[0].notes.is_some());
+
+        let _ = fs::remove_file(&tmp_pptx);
+        let _ = fs::remove_file(&tmp_md);
     }
 }

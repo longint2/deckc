@@ -114,6 +114,7 @@ pub struct LayoutSlide {
     pub width: f32,
     pub height: f32,
     pub bg: String,
+    pub notes: Option<String>,
     pub elements: Vec<LayoutElement>,
 }
 
@@ -251,6 +252,7 @@ fn layout_slide(slide: &Slide, w: f32, h: f32, theme: &Theme, fonts: &FontMetric
         width: w,
         height: h,
         bg,
+        notes: slide.notes.clone(),
         elements,
     }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "deckc"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "2.4 MB pure-Rust Markdown/YAML to native editable PPTX compiler with layout linting and built-in MCP server"
 license = "MIT"

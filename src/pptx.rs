@@ -1,6 +1,6 @@
 use crate::layout::{ElementKind, LayoutDeck, LayoutSlide};
-use std::fs::{self, File};
-use std::io::Write;
+use std::fs;
+use std::io::{Cursor, Seek, Write};
 use std::path::Path;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
@@ -36,23 +36,55 @@ fn xml_escape(s: &str) -> String {
 }
 
 pub fn write_pptx(deck: &LayoutDeck, out_path: &Path) -> Result<(), String> {
-    let file = File::create(out_path).map_err(|e| format!("Failed to create {}: {}", out_path.display(), e))?;
-    let mut zip = ZipWriter::new(file);
-    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    let bytes = write_pptx_bytes(deck)?;
+    fs::write(out_path, bytes)
+        .map_err(|e| format!("Failed to write {}: {}", out_path.display(), e))
+}
 
-    let slide_count = deck.slides.len();
+pub fn write_pptx_bytes(deck: &LayoutDeck) -> Result<Vec<u8>, String> {
+    let mut cursor = Cursor::new(Vec::new());
+    {
+        let mut zip = ZipWriter::new(&mut cursor);
+        let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
 
-    // 1. [Content_Types].xml
-    let mut slide_overrides = String::new();
-    for i in 1..=slide_count {
-        slide_overrides.push_str(&format!(
-            r#"  <Override PartName="/ppt/slides/slide{}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>"#,
-            i
-        ));
-        slide_overrides.push('\n');
-    }
-    let content_types = format!(
-        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        let slide_count = deck.slides.len();
+        let has_notes = deck.slides.iter().any(|s| {
+            s.notes
+                .as_deref()
+                .map(|n| !n.trim().is_empty())
+                .unwrap_or(false)
+        });
+
+        // 1. [Content_Types].xml
+        let mut slide_overrides = String::new();
+        if has_notes {
+            slide_overrides.push_str(
+                r#"  <Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/>"#,
+            );
+            slide_overrides.push('\n');
+        }
+        for (idx, slide) in deck.slides.iter().enumerate() {
+            let i = idx + 1;
+            slide_overrides.push_str(&format!(
+                r#"  <Override PartName="/ppt/slides/slide{}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>"#,
+                i
+            ));
+            slide_overrides.push('\n');
+            if slide
+                .notes
+                .as_deref()
+                .map(|n| !n.trim().is_empty())
+                .unwrap_or(false)
+            {
+                slide_overrides.push_str(&format!(
+                    r#"  <Override PartName="/ppt/notesSlides/notesSlide{}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>"#,
+                    i
+                ));
+                slide_overrides.push('\n');
+            }
+        }
+        let content_types = format!(
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
@@ -65,107 +97,167 @@ pub fn write_pptx(deck: &LayoutDeck, out_path: &Path) -> Result<(), String> {
   <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>
 {}
 </Types>"#,
-        slide_overrides
-    );
-    write_zip_entry(&mut zip, "[Content_Types].xml", &content_types, opts)?;
+            slide_overrides
+        );
+        write_zip_entry(&mut zip, "[Content_Types].xml", &content_types, opts)?;
 
-    // 2. _rels/.rels
-    let root_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        // 2. _rels/.rels
+        let root_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
 </Relationships>"#;
-    write_zip_entry(&mut zip, "_rels/.rels", root_rels, opts)?;
+        write_zip_entry(&mut zip, "_rels/.rels", root_rels, opts)?;
 
-    // 3. ppt/presentation.xml & rels
-    let mut sld_id_list = String::new();
-    let mut pres_rels_entries = String::from(
-        r#"  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>"#,
-    );
-    pres_rels_entries.push('\n');
-
-    for i in 1..=slide_count {
-        let rid = i + 1;
-        let sid = 255 + i;
-        sld_id_list.push_str(&format!(r#"    <p:sldId id="{}" r:id="rId{}"/>"#, sid, rid));
-        sld_id_list.push('\n');
-        pres_rels_entries.push_str(&format!(
-            r#"  <Relationship Id="rId{}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide{}.xml"/>"#,
-            rid, i
-        ));
+        // 3. ppt/presentation.xml & rels
+        let mut sld_id_list = String::new();
+        let mut pres_rels_entries = String::from(
+            r#"  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>"#,
+        );
         pres_rels_entries.push('\n');
-    }
 
-    let presentation_xml = format!(
-        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        for i in 1..=slide_count {
+            let rid = i + 1;
+            let sid = 255 + i;
+            sld_id_list.push_str(&format!(r#"    <p:sldId id="{}" r:id="rId{}"/>"#, sid, rid));
+            sld_id_list.push('\n');
+            pres_rels_entries.push_str(&format!(
+                r#"  <Relationship Id="rId{}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide{}.xml"/>"#,
+                rid, i
+            ));
+            pres_rels_entries.push('\n');
+        }
+
+        let notes_master_section = if has_notes {
+            let nm_rid = slide_count + 2;
+            pres_rels_entries.push_str(&format!(
+                r#"  <Relationship Id="rId{}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="notesMasters/notesMaster1.xml"/>"#,
+                nm_rid
+            ));
+            pres_rels_entries.push('\n');
+            format!(
+                "  <p:notesMasterIdLst>\n    <p:notesMasterId r:id=\"rId{}\"/>\n  </p:notesMasterIdLst>\n",
+                nm_rid
+            )
+        } else {
+            String::new()
+        };
+
+        let presentation_xml = format!(
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
   <p:sldMasterIdLst>
     <p:sldMasterId id="2147483648" r:id="rId1"/>
   </p:sldMasterIdLst>
-  <p:sldIdLst>
+{}  <p:sldIdLst>
 {}  </p:sldIdLst>
   <p:sldSz cx="{}" cy="{}"/>
   <p:notesSz cx="{}" cy="{}"/>
 </p:presentation>"#,
-        sld_id_list,
-        pt_to_emu(deck.width),
-        pt_to_emu(deck.height),
-        pt_to_emu(deck.height),
-        pt_to_emu(deck.width),
-    );
-    write_zip_entry(&mut zip, "ppt/presentation.xml", &presentation_xml, opts)?;
+            notes_master_section,
+            sld_id_list,
+            pt_to_emu(deck.width),
+            pt_to_emu(deck.height),
+            pt_to_emu(deck.height),
+            pt_to_emu(deck.width),
+        );
+        write_zip_entry(&mut zip, "ppt/presentation.xml", &presentation_xml, opts)?;
 
-    let pres_rels = format!(
-        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        let pres_rels = format!(
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
 {}
 </Relationships>"#,
-        pres_rels_entries
-    );
-    write_zip_entry(&mut zip, "ppt/_rels/presentation.xml.rels", &pres_rels, opts)?;
+            pres_rels_entries
+        );
+        write_zip_entry(&mut zip, "ppt/_rels/presentation.xml.rels", &pres_rels, opts)?;
 
-    // 4. Slide Master, Slide Layout, Theme
-    write_zip_entry(&mut zip, "ppt/slideMasters/slideMaster1.xml", SLIDE_MASTER_XML, opts)?;
-    write_zip_entry(
-        &mut zip,
-        "ppt/slideMasters/_rels/slideMaster1.xml.rels",
-        SLIDE_MASTER_RELS,
-        opts,
-    )?;
-    write_zip_entry(&mut zip, "ppt/slideLayouts/slideLayout1.xml", SLIDE_LAYOUT_XML, opts)?;
-    write_zip_entry(
-        &mut zip,
-        "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
-        SLIDE_LAYOUT_RELS,
-        opts,
-    )?;
-    write_zip_entry(&mut zip, "ppt/theme/theme1.xml", THEME_XML, opts)?;
-
-    // 5. Slides + embedded media
-    let mut media_counter: usize = 0;
-    for (idx, slide) in deck.slides.iter().enumerate() {
-        let num = idx + 1;
-        let (xml, rels, media_files) = render_slide_xml(slide, &mut media_counter);
-        write_zip_entry(&mut zip, &format!("ppt/slides/slide{}.xml", num), &xml, opts)?;
+        // 4. Slide Master, Slide Layout, Theme (and optional Notes Master)
+        write_zip_entry(&mut zip, "ppt/slideMasters/slideMaster1.xml", SLIDE_MASTER_XML, opts)?;
         write_zip_entry(
             &mut zip,
-            &format!("ppt/slides/_rels/slide{}.xml.rels", num),
-            &rels,
+            "ppt/slideMasters/_rels/slideMaster1.xml.rels",
+            SLIDE_MASTER_RELS,
             opts,
         )?;
-        for (media_name, bytes) in media_files {
-            zip.start_file(&media_name, opts)
-                .map_err(|e| format!("zip start_file {}: {}", media_name, e))?;
-            zip.write_all(&bytes)
-                .map_err(|e| format!("zip write {}: {}", media_name, e))?;
-        }
-    }
+        write_zip_entry(&mut zip, "ppt/slideLayouts/slideLayout1.xml", SLIDE_LAYOUT_XML, opts)?;
+        write_zip_entry(
+            &mut zip,
+            "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
+            SLIDE_LAYOUT_RELS,
+            opts,
+        )?;
+        write_zip_entry(&mut zip, "ppt/theme/theme1.xml", THEME_XML, opts)?;
 
-    zip.finish().map_err(|e| format!("Failed to finalize pptx zip: {}", e))?;
-    Ok(())
+        if has_notes {
+            write_zip_entry(
+                &mut zip,
+                "ppt/notesMasters/notesMaster1.xml",
+                NOTES_MASTER_XML,
+                opts,
+            )?;
+            write_zip_entry(
+                &mut zip,
+                "ppt/notesMasters/_rels/notesMaster1.xml.rels",
+                NOTES_MASTER_RELS,
+                opts,
+            )?;
+        }
+
+        // 5. Slides + embedded media + optional speaker notes
+        let mut media_counter: usize = 0;
+        for (idx, slide) in deck.slides.iter().enumerate() {
+            let num = idx + 1;
+            let notes_text = slide
+                .notes
+                .as_deref()
+                .map(str::trim)
+                .filter(|n| !n.is_empty());
+            let (xml, rels, media_files) = render_slide_xml(slide, num, notes_text.is_some(), &mut media_counter);
+            write_zip_entry(&mut zip, &format!("ppt/slides/slide{}.xml", num), &xml, opts)?;
+            write_zip_entry(
+                &mut zip,
+                &format!("ppt/slides/_rels/slide{}.xml.rels", num),
+                &rels,
+                opts,
+            )?;
+            if let Some(ntext) = notes_text {
+                let notes_xml = render_notes_slide_xml(ntext);
+                let notes_rels = format!(
+                    r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="../slides/slide{}.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="../notesMasters/notesMaster1.xml"/>
+</Relationships>"#,
+                    num
+                );
+                write_zip_entry(
+                    &mut zip,
+                    &format!("ppt/notesSlides/notesSlide{}.xml", num),
+                    &notes_xml,
+                    opts,
+                )?;
+                write_zip_entry(
+                    &mut zip,
+                    &format!("ppt/notesSlides/_rels/notesSlide{}.xml.rels", num),
+                    &notes_rels,
+                    opts,
+                )?;
+            }
+            for (media_name, bytes) in media_files {
+                zip.start_file(&media_name, opts)
+                    .map_err(|e| format!("zip start_file {}: {}", media_name, e))?;
+                zip.write_all(&bytes)
+                    .map_err(|e| format!("zip write {}: {}", media_name, e))?;
+            }
+        }
+
+        zip.finish().map_err(|e| format!("Failed to finalize pptx zip: {}", e))?;
+    }
+    Ok(cursor.into_inner())
 }
 
-fn write_zip_entry(
-    zip: &mut ZipWriter<File>,
+fn write_zip_entry<W: Write + Seek>(
+    zip: &mut ZipWriter<W>,
     name: &str,
     content: &str,
     opts: SimpleFileOptions,
@@ -177,8 +269,46 @@ fn write_zip_entry(
     Ok(())
 }
 
+fn render_notes_slide_xml(notes: &str) -> String {
+    let mut paras = String::new();
+    for line in notes.lines() {
+        paras.push_str(&format!(
+            r#"          <a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>{}</a:t></a:r></a:p>
+"#,
+            xml_escape(line)
+        ));
+    }
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:cSld>
+    <p:spTree>
+      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+      <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+      <p:sp>
+        <p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr>
+        <p:spPr/>
+      </p:sp>
+      <p:sp>
+        <p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>
+        <p:spPr/>
+        <p:txBody>
+          <a:bodyPr/>
+          <a:lstStyle/>
+{}        </p:txBody>
+      </p:sp>
+    </p:spTree>
+  </p:cSld>
+  <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+</p:notes>"#,
+        paras
+    )
+}
+
 fn render_slide_xml(
     slide: &LayoutSlide,
+    slide_num: usize,
+    has_notes: bool,
     media_counter: &mut usize,
 ) -> (String, String, Vec<(String, Vec<u8>)>) {
     let mut shapes = String::new();
@@ -188,6 +318,14 @@ fn render_slide_xml(
     );
     rel_entries.push('\n');
     let mut next_rid: usize = 2;
+    if has_notes {
+        rel_entries.push_str(&format!(
+            r#"  <Relationship Id="rId{}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide{}.xml"/>"#,
+            next_rid, slide_num
+        ));
+        rel_entries.push('\n');
+        next_rid += 1;
+    }
     let mut media_files: Vec<(String, Vec<u8>)> = Vec::new();
 
     for el in &slide.elements {
@@ -957,6 +1095,22 @@ const SLIDE_MASTER_XML: &str = r#"<?xml version="1.0" encoding="UTF-8" standalon
   <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
   <p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>
 </p:sldMaster>"#;
+
+const NOTES_MASTER_RELS: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>
+</Relationships>"#;
+
+const NOTES_MASTER_XML: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:notesMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:cSld>
+    <p:spTree>
+      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+      <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+    </p:spTree>
+  </p:cSld>
+  <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+</p:notesMaster>"#;
 
 const THEME_XML: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="deckc">
